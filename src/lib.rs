@@ -1,0 +1,12 @@
+//! agentlock: a process-lineage policy engine for confining AI coding agents on Windows.
+//!
+//! The policy names the programs an agent may use and the parent-to-child map between them, with argument rules on
+//! each program. The engine decides every process start in the agent's tree against it.
+
+pub mod cmdline;
+pub mod engine;
+pub mod glob;
+pub mod policy;
+
+pub use engine::{Decision, Engine, Event, Start, Verdict};
+pub use policy::Policy;
