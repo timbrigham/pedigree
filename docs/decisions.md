@@ -1,0 +1,70 @@
+# Decisions
+
+Newest last. Each entry: what was decided, why, and what it rules out. Facts are sourced in
+[research/prior-art.md](research/prior-art.md).
+
+## D1. Enforce at the operating system, not at the tool call (2026-12-15)
+
+Hooks and permission rules see command text; the OS sees what runs. ActPlane (arXiv:2606.25189) measured on Linux
+that tool-call guards miss indirect execution and OS-level enforcement catches most of it. Claude Code's docs say its
+Bash rules match command text and are not a security boundary.
+
+## D2. A dedicated low-privilege account per agent profile (2026-12-15)
+
+Claude runs as its own standard user, in a group per profile. Every descendant inherits the token, so the account
+marks the whole tree, and AppLocker rules can target that group. The account must never be an administrator: only
+SYSTEM and Administrators can stop the AppLocker service (checked on the VM: `sc sdshow appidsvc` gives interactive
+users query rights only).
+
+## D3. No WDAC (2026-12-15)
+
+App Control for Business (WDAC) has no condition on program arguments and none on parent and child. Its "process that
+launched the app" basis is the managed-installer origin tag, not a general parent rule. It also applies to the whole
+machine, not to one account.
+
+## D4. Not dependent on the account alone: the parent-to-child map is the policy (2026-12-15)
+
+The policy states explicitly which program may start which, with argument rules on each edge. The account is one
+layer. Scope is lineage *or* identity (see [architecture](architecture.md)). AppLocker's rules can match only
+publisher, path and hash, with no parent or argument condition, so it cannot carry this map. It remains a coarse outer
+layer.
+
+## D5. Enforcement by a kernel process-creation callback that defers to a user-land engine (2026-12-15)
+
+Only a kernel callback (`PsSetCreateProcessNotifyRoutineEx`, setting `CreationStatus`) can refuse a process before it
+runs with the parent, image and command line in hand. The user-land alternatives either can be bypassed or come too
+late:
+- hooking CreateProcess, which a direct system call bypasses;
+- the Image File Execution Options "Debugger" gate, which a direct `NtCreateUserProcess` call skips;
+- ETW watch-and-kill, which acts only after the process has run.
+
+The driver stays minimal; all policy logic lives in the engine.
+
+## D6. Write our own driver; signing later (2026-12-15)
+
+No free tool ships a signed driver we could drive with our own engine. System Informer's driver has the right
+mechanism but accepts only clients signed with its project's key. Sandboxie decides only its own sandboxing. The
+open-source veto drivers, Rempart among them, are test-signed only. Research runs on the VM with test signing
+(Secure Boot off). Production signing would need an EV certificate and Microsoft attestation; Tim is willing to pay
+for the certificate if the concept works.
+
+## D7. The test VM emulates a messy developer machine (2026-12-15)
+
+A realistic target, not a hardened one:
+- the developer's own account is a local administrator;
+- PowerShell's execution policy is Bypass;
+- Developer Mode is on;
+- Git, Python, Node.js and VS Code are installed machine-wide.
+
+The containment has to hold on the machines agents actually run on.
+
+## D8. Record first, then write the map from what Claude actually does (2026-12-15)
+
+The first draft map was a guess. It assumed Git Bash, and Claude Code on Windows uses cmd and PowerShell. Policies are
+now built from Sysmon recordings of real sessions, replayed in audit mode until nothing legitimate is flagged.
+
+## D9. Argument rules may differ per edge (2026-12-15)
+
+Claude starts `powershell.exe -EncodedCommand` for its own command parser. Denying encoded PowerShell everywhere
+would break Claude, and allowing it everywhere would open a bypass. An edge can therefore carry its own argument rules,
+which replace the child program's rules for that edge.
