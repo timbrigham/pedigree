@@ -124,3 +124,20 @@ The driver is a minifilter that only reports process starts and applies the serv
 user-mode service, which reuses the same engine as the replay, so a live decision and a replayed one come from the
 same code. Lineage is judged by the creating process, not by the parent Windows reports, which a creator can choose.
 
+
+## D15. Any number of Claude sessions, every one through the wrapper (2026-12-15)
+
+Tim's ruling: "It should be possible to support multiple Claude instances, however the wrapper should always be
+applied."
+
+- **Allowed:** each wrapper started from outside every tree (a terminal, a shortcut, the Task Scheduler) is a separate
+  session root, and several can run at once. Each is confined by the same policy.
+- **Refused:** Claude started any way but by the wrapper, and the wrapper started from inside a session: no program in
+  the policy may start either.
+
+This rules out making the wrapper accept starts only from the policy service, which was the earlier proposal.
+
+What it leaves open: a session that registers a scheduled task can start a second wrapped session outside its own
+tree, and can choose that session's arguments, for example to turn off Claude Code's own permission prompts. That
+session is still confined by agentlock, so it gains nothing agentlock refuses. Restricting the arguments the wrapper
+may pass to Claude would close the rest.

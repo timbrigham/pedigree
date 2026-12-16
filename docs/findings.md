@@ -303,3 +303,16 @@ wait, remove it. Evidence: `traces/live-task2-live.*` (enforcing) and `traces/tr
 - The agent's own idle desktop started nothing during the enforced run, so no desktop program was refused.
 
 This completes F22: through the Task Scheduler, the agent cannot start a program whether it is signed in or not.
+
+## F24. Enforcing live: several Claude sessions, each through the wrapper (D15)
+
+The agent signed in over Remote Desktop; `traces/live-multi1-live.*`.
+
+- A task that started `claude.exe --version` directly finished with 0x80070005: refused (`<untracked> may not start
+  claude`).
+- A task that started the wrapper with the same arguments finished with 0x0. The wrapper ran as a new root, and
+  started Claude as a second session while the session that registered the task was still running.
+- The session starting the wrapper itself from PowerShell was refused, three tries, one under the 8.3 name.
+- **Also refused:** `OpenConsole.exe` from Windows Terminal, started by the Task Scheduler (svchost) as the console of
+  one of the tasks. With Windows Terminal as the agent's default terminal, it stands in for conhost. It broke nothing
+  here, but a wrapped session started from the agent's desktop may need it. Watch for it before declaring it.

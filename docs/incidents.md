@@ -41,9 +41,7 @@ Still to add: the demo-sandbox script from the MCP development VM.
 - **Unsigned programs in writable folders** cannot be told apart by signer. None are declared yet; such a program would
   need a hash.
 
-- **The agent can start a fresh Claude through the wrapper.** A scheduled task the agent registers for itself can run
-  the wrapper, which is the sanctioned orphan. The new session is under the same policy, but outside the supervising
-  session's tree and lifetime. The wrapper should accept a start only from the policy service.
+- **A session can start a second wrapped session through the Task Scheduler** (D15, F24). That second session is confined by the same policy, but its Claude Code arguments are its creator's choice.
 - **The agent's own desktop session** is refused under identity scope (findings F12).
 
 - **Recording-phase roots.** Until the wrapper exists, the policy treats `wsmprovhost.exe`, `powershell.exe` and

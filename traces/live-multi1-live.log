@@ -1,0 +1,28 @@
+connected to \AgentlockPort
+ALLOW pid   9036  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid   1572  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  13532  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid  12708  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   2292  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10248  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid   8120  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  12792  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid  13396  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10012  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   8356  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid  11168  <untracked> may not start claude "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" --version
+ALLOW pid  10540  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid  12376  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  12492  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   8300  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid  10752  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid   1960  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+DENY  pid   8860  'C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+ALLOW pid   6896  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" --version
+ALLOW pid  14240  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid  13160  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  12924  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   8908  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid  11560  powershell may not start agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe
+DENY  pid    164  powershell may not start agentlock-run "C:\PROGRA~1\AGENTL~1\AGENTL~1.EXE" "C:\Program Files\agentlock\agentlock-run.exe" C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_M
+DENY  pid  13924  powershell may not start agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe

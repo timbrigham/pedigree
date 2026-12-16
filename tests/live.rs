@@ -108,3 +108,11 @@ fn scheduled_task_while_signed_in_live() {
     // (trace-task2-audit, findings F23).
     assert_eq!(agree("task2-live", &[]), 1);
 }
+
+#[test]
+fn every_claude_goes_through_the_wrapper_live() {
+    // Claude started directly by a task: refused. Through the wrapper by a task: ran, alongside the session that
+    // registered it. The wrapper started from inside the session: refused, three tries. One more refusal was
+    // Windows Terminal's OpenConsole, started by the scheduler as a task's console (findings F24).
+    assert_eq!(agree("multi1-live", &[]), 5);
+}

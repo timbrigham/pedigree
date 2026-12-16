@@ -279,3 +279,24 @@ fn programs_in_writable_folders_need_their_signer() {
     let d = e.on_start(&Start { signer: None, ..start(103, 1, Some(WRAPPER), CLAUDE, "claude") });
     assert_eq!(d.verdict, Verdict::Deny);
 }
+
+#[test]
+fn every_claude_goes_through_the_wrapper() {
+    // D15: any number of Claude sessions, each through the wrapper (multi1-live).
+    let mut e = engine("enforce");
+    let svchost = r"C:\Windows\System32\svchost.exe";
+    session(&mut e);
+    // A second wrapper, started from outside every tree while the first session runs: a second, separate session.
+    let d = e.on_start(&start(50, 900, Some(svchost), WRAPPER, "agentlock-run claude --version"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(51, 50, Some(WRAPPER), CLAUDE, "claude --version"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    // Claude started without the wrapper is refused.
+    let d = e.on_start(&start(52, 900, Some(svchost), CLAUDE, "claude --version"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    // A session does not start the wrapper itself, and nothing in a session starts Claude.
+    let d = e.on_start(&start(53, 20, Some(BASH), WRAPPER, "agentlock-run claude"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    let d = e.on_start(&start(54, 20, Some(BASH), CLAUDE, "claude"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+}
