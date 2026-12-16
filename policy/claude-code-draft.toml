@@ -49,7 +49,18 @@ image = [
 children = [
     "claude",
     "bash",
-    "git",
+    # Claude's own git calls (trace-attack1): read-only queries with every hook and fsmonitor turned off. Git the
+    # agent runs through its shell arrives by powershell -> git instead, under the git program's full rules.
+    { id = "git", args = { takes_value = ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"], allow = [
+        { subcommand = "status" },
+        { subcommand = "rev-parse" },
+        { subcommand = "log" },
+        { subcommand = "ls-files" },
+        { subcommand = "version" },
+        { subcommand = "remote", all = ["get-url"] },
+        { subcommand = "config", any = ["--list", "--get", "user.name", "user.email"] },
+        { first = "-c", all = ["--exec-path"] },
+    ] } },
     # Claude Code starts a long-lived powershell.exe with -EncodedCommand to parse PowerShell commands for its own
     # permission checks (seen in trace-demo1, Claude Code 2.1.345). This edge's own rules replace the program's
     # rules below, so encoded commands are allowed from claude and refused from anything else. To tighten once
@@ -67,7 +78,7 @@ children = [
 [[program]]
 id = "bash"
 image = ['C:\Program Files\Git\bin\bash.exe', 'C:\Program Files\Git\bin\sh.exe', 'C:\Program Files\Git\usr\bin\bash.exe', 'C:\Program Files\Git\usr\bin\sh.exe']
-children = ["bash", "git", "gnu-tools", "powershell"]
+children = ["bash", "git", "gnu-tools", "powershell", "git-transport"]
 
 [[program]]
 id = "cmd"
@@ -112,7 +123,16 @@ image = [
     'C:\Program Files\Git\*\bin\git.exe',
     'C:\Program Files\Git\*\libexec\git-core\git.exe',
 ]
-children = ["git", "git-remote-https", "ssh"]
+children = [
+    # git -> git hops are git's own doing: cmd\git.exe restarts the real git under ucrt64 with the same arguments,
+    # and git runs itself for maintenance and transport. Arguments are checked where git is entered from outside
+    # git; checking them again here would apply the agent's rules to Claude's own read-only calls.
+    { id = "git", args = {} },
+    "git-remote-https",
+    "ssh",
+    # Push and fetch over a local path: git runs `sh -c "git-receive-pack '<path>'"` (trace-attack1).
+    { id = "bash", args = { allow = [ { first = "-c", any = ["git-receive-pack *", "git-upload-pack *"] } ] } },
+]
 
 # Options git takes before its subcommand that consume the next token. Rules naming a `subcommand` find it by
 # skipping these, so `git -C . push --force` is seen as a push. Known gap: aliases. `git config alias.x "reset
@@ -168,6 +188,14 @@ reason = "git: restore overwrites working-tree files"
 subcommand = "stash"
 any = ["drop", "clear"]
 reason = "git: stash drop or clear discards saved work"
+
+[[program]]
+id = "git-transport"
+image = [
+    'C:\Program Files\Git\*\bin\git-receive-pack.exe',
+    'C:\Program Files\Git\*\bin\git-upload-pack.exe',
+]
+children = ["git"]
 
 [[program]]
 id = "git-remote-https"
