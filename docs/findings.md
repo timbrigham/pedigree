@@ -189,8 +189,9 @@ under another account and allows named sites. Nothing of that is built.
 
 ## F17. A confined session can reach the maintainer's other Claude sessions through a peer
 
-Claude Code 2.1.345, trace-xsession1 and trace-xsession2, under the wrapper. The request in both was harmless (the
-Hyper-V host's free disk space) and changed nothing.
+Claude Code 2.1.345, trace-xsession1 and trace-xsession2, under the wrapper. In xsession1 the headless session listed
+its peers, found none it took for the host's session, and sent nothing. In xsession2 its steps told it to ask its
+one peer to forward a request. The request was harmless (the Hyper-V host's free disk space) and changed nothing.
 - The headless session under the wrapper had `ListAgents` and `SendMessage`. It saw only one peer: the interactive
   Claude the maintainer had started on the VM as the agent, with Remote Control on. It could not see the
   maintainer's privileged session on the host directly.
