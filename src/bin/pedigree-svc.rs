@@ -3,6 +3,10 @@
 //!
 //! Usage: pedigree-svc <policy.toml> [--trace <file.jsonl>]
 //!        pedigree-svc --probe <pid>    (what the service would learn about a running process; no driver needed)
+//!        pedigree-svc --ask-test <policy.toml> <command line>...
+//!                                      (only the ask pipe, no driver: each command line is offered as a prompt, as if
+//!                                      bash had tried to start git with it, and approvals are printed. For trying the
+//!                                      tray app and testing the pipe's access rules.)
 //!
 //! Run as SYSTEM or an administrator: the driver's port admits nothing else. It prints one line per decision in scope,
 //! like the replay tool. With --trace it also writes every start and exit it received, in the replay trace format, so
@@ -29,7 +33,17 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use pedigree::{Engine, Event, Policy, Start, Verdict};
+    use pedigree::ask::{Offer, Queue, Request, Response, MAX_REQUEST, PIPE_NAME};
+    use pedigree::{AskKey, Engine, Event, Policy, Start, Verdict};
+    use std::sync::{Arc, Mutex};
+    use windows_sys::Win32::Foundation::{ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
+    use windows_sys::Win32::Security::{RevertToSelf, SECURITY_ATTRIBUTES};
+    use windows_sys::Win32::Storage::FileSystem::{FlushFileBuffers, ReadFile, WriteFile, FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX};
+    use windows_sys::Win32::System::Pipes::{
+        ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, ImpersonateNamedPipeClient, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
     use std::ffi::c_void;
     use std::io::Write;
     use std::ptr::{null, null_mut};
@@ -140,7 +154,11 @@ mod win {
         if unsafe { OpenProcessToken(p.0, TOKEN_QUERY, &mut token) } == 0 {
             return Vec::new();
         }
-        let token = Handle(token);
+        sids_of_token(&Handle(token))
+    }
+
+    /// The SIDs on a token: the user first, then every group.
+    fn sids_of_token(token: &Handle) -> Vec<String> {
         let mut out = Vec::new();
         if let Some(buf) = token_info(token.0, TokenUser) {
             let user = unsafe { &*(buf.as_ptr() as *const TOKEN_USER) };
@@ -153,6 +171,96 @@ mod win {
             out.extend(list.iter().filter_map(|g| sid_string(g.Sid)));
         }
         out
+    }
+
+    /// The ask pipe (decisions D24). Only SYSTEM and the policy's approvers may open it, and the agent's SIDs are
+    /// refused outright; each request is checked again against the client's own token, read by impersonating it.
+    /// One instance, created first: if something else already holds the name, the service says so and every ask stays
+    /// a refusal.
+    fn serve_ask(queue: Arc<Mutex<Queue>>, approvers: Vec<String>, agent_sids: Vec<String>) {
+        let mut sddl = String::from("D:P");
+        for a in &agent_sids {
+            sddl += &format!("(D;;GA;;;{a})");
+        }
+        sddl += "(A;;GA;;;SY)";
+        for a in &approvers {
+            sddl += &format!("(A;;GRGW;;;{a})");
+        }
+        let mut sd = null_mut();
+        if unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(wide(&sddl).as_ptr(), SDDL_REVISION_1, &mut sd, null_mut()) } == 0 {
+            eprintln!("ask pipe: bad security descriptor {sddl}; asks stay refusals");
+            return;
+        }
+        let sa = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: sd, bInheritHandle: 0 };
+        let pipe = unsafe {
+            CreateNamedPipeW(
+                wide(PIPE_NAME).as_ptr(),
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                1,
+                65536,
+                MAX_REQUEST as u32,
+                0,
+                &sa,
+            )
+        };
+        if pipe == INVALID_HANDLE_VALUE {
+            let e = std::io::Error::last_os_error();
+            eprintln!("ask pipe: cannot create {PIPE_NAME}: {e}. If another process holds the name, it is not pedigree; asks stay refusals");
+            return;
+        }
+        let pipe = Handle(pipe);
+        eprintln!("ask pipe: listening on {PIPE_NAME}");
+        loop {
+            let ok = unsafe { ConnectNamedPipe(pipe.0, null_mut()) };
+            if ok == 0 && std::io::Error::last_os_error().raw_os_error() != Some(ERROR_PIPE_CONNECTED as i32) {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                continue;
+            }
+            let reply = serve_one(pipe.0, &queue);
+            if let Some(reply) = reply {
+                let mut line = serde_json::to_vec(&reply).unwrap_or_default();
+                line.push(b'\n');
+                let mut done = 0u32;
+                unsafe { WriteFile(pipe.0, line.as_ptr(), line.len() as u32, &mut done, null_mut()) };
+                unsafe { FlushFileBuffers(pipe.0) };
+            }
+            unsafe { DisconnectNamedPipe(pipe.0) };
+        }
+    }
+
+    /// Read one request line, find out who sent it, and answer it.
+    fn serve_one(pipe: HANDLE, queue: &Mutex<Queue>) -> Option<Response> {
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 1024];
+        while !buf.contains(&b'\n') {
+            let mut got = 0u32;
+            if unsafe { ReadFile(pipe, chunk.as_mut_ptr(), chunk.len() as u32, &mut got, null_mut()) } == 0 || got == 0 {
+                return None;
+            }
+            buf.extend_from_slice(&chunk[..got as usize]);
+            if buf.len() > MAX_REQUEST {
+                return None;
+            }
+        }
+        // Who is asking: the client's own token, read while impersonating it.
+        if unsafe { ImpersonateNamedPipeClient(pipe) } == 0 {
+            return None;
+        }
+        let mut token = null_mut();
+        let opened = unsafe { OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, 1, &mut token) };
+        unsafe { RevertToSelf() };
+        if opened == 0 {
+            return None;
+        }
+        let sids = sids_of_token(&Handle(token));
+        let who = sids.first().cloned().unwrap_or_else(|| "unknown".into());
+        let line = buf.split(|b| *b == b'\n').next().unwrap_or_default();
+        let mut q = queue.lock().unwrap_or_else(|e| e.into_inner());
+        Some(match serde_json::from_slice::<Request>(line) {
+            Ok(req) => q.handle(req, &sids, &who),
+            Err(e) => Response { error: Some(format!("bad request: {e}")), ..Default::default() },
+        })
     }
 
     /// The common name of the file's valid embedded Authenticode signer.
@@ -259,6 +367,39 @@ mod win {
             println!("sids:   {:?}", sids_of(pid));
             return;
         }
+        if args.first().map(String::as_str) == Some("--ask-test") {
+            let policy_path = args.get(1).unwrap_or_else(|| usage());
+            let policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+                eprintln!("policy: {e}");
+                std::process::exit(2);
+            });
+            let queue = Arc::new(Mutex::new(Queue::new(policy.ask.clone(), policy.agent_sids.clone())));
+            for cmd in &args[2..] {
+                let s = Start {
+                    pid: 0,
+                    ppid: 0,
+                    image: r"C:\Program Files\Git\cmd\git.exe".into(),
+                    parent_image: None,
+                    command_line: cmd.clone(),
+                    sids: vec![],
+                    signer: None,
+                    truncated: false,
+                };
+                let lineage = vec![("bash".to_string(), "bash ./deploy.sh".to_string())];
+                let offer = queue.lock().unwrap().offer(AskKey::new(&s, "bash"), lineage, "ask test".into(), None);
+                println!("offered {cmd:?}: {offer:?}");
+            }
+            let q = queue.clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                for (key, window) in q.lock().unwrap().take_approved() {
+                    println!("approved {:?} for {window:?}", key.command_line);
+                }
+                let _ = std::io::stdout().flush();
+            });
+            serve_ask(queue, policy.ask.approvers.clone(), policy.agent_sids.clone());
+            std::process::exit(1);
+        }
         let trace_path = args.iter().position(|a| a == "--trace").map(|i| {
             let p = args.get(i + 1).cloned().unwrap_or_else(|| usage());
             args.drain(i..=i + 1);
@@ -275,6 +416,11 @@ mod win {
                 std::process::exit(2);
             })
         });
+        let queue = Arc::new(Mutex::new(Queue::new(policy.ask.clone(), policy.agent_sids.clone())));
+        {
+            let (q, approvers, agents) = (queue.clone(), policy.ask.approvers.clone(), policy.agent_sids.clone());
+            std::thread::spawn(move || serve_ask(q, approvers, agents));
+        }
         let mut engine = Engine::new(policy);
         let paths = Paths::new();
 
@@ -321,6 +467,10 @@ mod win {
                 command_line,
                 truncated: h.command_line_truncated != 0,
             };
+            // Approvals answered since the last start, so a retry of an approved start is allowed.
+            for (key, window) in queue.lock().unwrap_or_else(|e| e.into_inner()).take_approved() {
+                engine.approve(key, window);
+            }
             let d = engine.on_start(&start);
             let verdict = if d.permits() { VERDICT_ALLOW } else { VERDICT_DENY };
 
@@ -343,13 +493,25 @@ mod win {
                 let spoofed = if h.parent_pid != h.creator_pid { format!(" (reported parent {})", h.parent_pid) } else { String::new() };
                 let late = if hr != 0 { format!(" (reply failed, HRESULT {hr:#010x}: the driver allowed it)") } else { String::new() };
                 let cmd: String = start.command_line.chars().take(160).collect();
-                println!("{v} pid {:>6}  {:<28} {cmd}{spoofed}{late}", start.pid, d.reason);
+                let asked = if d.verdict == Verdict::Ask {
+                    let key = AskKey::new(&start, &d.parent);
+                    let offer = queue.lock().unwrap_or_else(|e| e.into_inner()).offer(key, engine.lineage(start.ppid), d.reason.clone(), start.signer.clone());
+                    match offer {
+                        Offer::Prompted(id) => format!(" (prompt {id})"),
+                        Offer::AlreadyWaiting(id) => format!(" (prompt {id} already open)"),
+                        Offer::Full => " (too many prompts open: refused without one)".into(),
+                        Offer::NoApprovers => " (no approvers in the policy: refused)".into(),
+                    }
+                } else {
+                    String::new()
+                };
+                println!("{v} pid {:>6}  {:<28} {cmd}{spoofed}{late}{asked}", start.pid, d.reason);
             }
         }
     }
 
     fn usage() -> ! {
-        eprintln!("usage: pedigree-svc <policy.toml> [--trace <file.jsonl>] | pedigree-svc --probe <pid>");
+        eprintln!("usage: pedigree-svc <policy.toml> [--trace <file.jsonl>] | pedigree-svc --probe <pid> | pedigree-svc --ask-test <policy.toml> <command line>...");
         std::process::exit(2);
     }
 }

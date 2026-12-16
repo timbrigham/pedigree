@@ -89,11 +89,15 @@ impl AskKey {
     }
 }
 
+/// How long an "allow once" approval waits for its retry. After that it is gone, unused.
+pub const ONCE_LIFETIME: Duration = Duration::from_secs(600);
+
 #[derive(Debug, Clone)]
 struct Approval {
     key: AskKey,
-    /// `None`: allow once, used up by the first match. Otherwise good until then.
-    until: Option<Instant>,
+    /// Allow once: used up by the first match.
+    once: bool,
+    until: Instant,
 }
 
 #[derive(Debug, Clone)]
@@ -142,11 +146,12 @@ impl Engine {
         }
     }
 
-    /// Approve a start an `ask` rule matched: once (`window` is `None`), or the same start again until the window ends.
-    /// The service calls this only for an approver's answer; the window is capped by the policy's `[ask]` section.
+    /// Approve a start an `ask` rule matched: once (`window` is `None`; the retry must come within [`ONCE_LIFETIME`]),
+    /// or the same start again until the window ends. The service calls this only for an approver's answer; the
+    /// window is capped by the policy's `[ask]` section.
     pub fn approve(&mut self, key: AskKey, window: Option<Duration>) {
-        let until = window.map(|w| Instant::now() + w);
-        self.approvals.push(Approval { key, until });
+        let until = Instant::now() + window.unwrap_or(ONCE_LIFETIME);
+        self.approvals.push(Approval { key, once: window.is_none(), until });
     }
 
     /// The command lines from `pid` up through its tracked ancestors, nearest first: the family line a prompt shows.
@@ -165,10 +170,10 @@ impl Engine {
     /// Uses an approval for `key`, if one covers it now. A once approval is spent.
     fn approved(&mut self, key: &AskKey) -> bool {
         let now = Instant::now();
-        self.approvals.retain(|a| a.until.map_or(true, |u| u > now));
+        self.approvals.retain(|a| a.until > now);
         match self.approvals.iter().position(|a| &a.key == key) {
             Some(i) => {
-                if self.approvals[i].until.is_none() {
+                if self.approvals[i].once {
                     self.approvals.remove(i);
                 }
                 true

@@ -237,3 +237,12 @@ mod queue {
         assert_eq!(q.offer(key("a"), vec![], "r".into(), None), Offer::NoApprovers);
     }
 }
+
+#[test]
+fn the_agents_text_cannot_fake_lines_or_reorder_the_prompt() {
+    use pedigree::ask::display_safe;
+    assert_eq!(display_safe("git push\n\nApproved by admin", 100), r"git push\u{A}\u{A}Approved by admin");
+    assert_eq!(display_safe("git push \u{202E}nigiro", 100), r"git push \u{202E}nigiro");
+    assert_eq!(display_safe("abcdef", 3), "abc [... 3 more characters]");
+    assert_eq!(display_safe("git push origin main", 100), "git push origin main");
+}

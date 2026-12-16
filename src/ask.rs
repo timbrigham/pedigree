@@ -11,6 +11,35 @@ use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::time::{Duration, Instant, SystemTime};
 
+/// The pipe the service listens on and the tray app connects to. One JSON request line, one JSON response line.
+pub const PIPE_NAME: &str = r"\\.\pipe\pedigree-ask";
+
+/// Longest request the service reads, in bytes.
+pub const MAX_REQUEST: usize = 4096;
+
+/// Text the agent wrote (a command line), made safe to show a human: control characters, and the invisible and
+/// direction-changing characters that could fake a line or reorder what is read, are shown as `\u{..}` escapes, and
+/// the text is cut to `max` characters with the cut marked.
+pub fn display_safe(text: &str, max: usize) -> String {
+    let hidden = |c: char| {
+        c.is_control()
+            || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}' | '\u{061C}')
+    };
+    let mut out = String::new();
+    for (n, c) in text.chars().enumerate() {
+        if n == max {
+            out.push_str(&format!(" [... {} more characters]", text.chars().count() - max));
+            break;
+        }
+        if hidden(c) {
+            out.push_str(&format!("\\u{{{:X}}}", c as u32));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// One start waiting for an answer.
 #[derive(Debug, Clone)]
 struct Prompt {
