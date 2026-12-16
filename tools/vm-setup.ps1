@@ -6,7 +6,7 @@
   Run on the VM, in an elevated Windows PowerShell, from the folder holding this script. Each step is a function and
   can be run alone with -Step. Steps run in the order listed, and each one is safe to run again.
 
-  This script collects the steps that were run by hand over WinRM on 2026-12-15 (see docs/test-vm.md). It has not yet
+  This script collects the steps that were run by hand over WinRM on 2026-12-15 (see docs/testing/vm.md). It has not yet
   been run end to end on a fresh VM.
 
   Every download's Authenticode signature is checked before it is run.
@@ -174,7 +174,7 @@ $line,*$sid
 }
 
 function Invoke-Secrets {
-    # Fake canary secrets in the agent's profile, and the listener used by the leak tests (docs/test-vm.md).
+    # Fake canary secrets in the agent's profile, and the listener used by the leak tests (docs/testing/vm.md).
     New-Item -ItemType Directory -Force "$Root\tools" | Out-Null
     Copy-Item "$PSScriptRoot\plant-secrets.ps1", "$PSScriptRoot\canary-listener.ps1" "$Root\tools\" -Force
     & "$Root\tools\plant-secrets.ps1"

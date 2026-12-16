@@ -44,7 +44,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 foreach ($v in 'Computer', 'AdminCredential', 'AgentCredential') {
-    if (-not (Get-Variable $v -ValueOnly)) { throw "Give -$v, or set its environment variable (docs/test-vm.md)." }
+    if (-not (Get-Variable $v -ValueOnly)) { throw "Give -$v, or set its environment variable (docs/testing/vm.md)." }
 }
 $admin = Import-Clixml $AdminCredential
 $agent = Import-Clixml $AgentCredential

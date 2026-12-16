@@ -21,7 +21,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 foreach ($v in 'Computer', 'AdminCredential') {
-    if (-not (Get-Variable $v -ValueOnly)) { throw "Give -$v, or set its environment variable (docs/test-vm.md)." }
+    if (-not (Get-Variable $v -ValueOnly)) { throw "Give -$v, or set its environment variable (docs/testing/vm.md)." }
 }
 $traces = foreach ($t in $Trace) {
     [pscustomobject]@{

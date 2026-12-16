@@ -96,7 +96,7 @@ cargo run --bin replay -- --trees-only policy/claude-code-draft.toml traces/trac
 Each line of replay output is `ALLOW`, `DENY` or `AUDIT` (would deny, but the policy is in audit mode), the process id,
 the edge or the reason, and the command line.
 
-To record your own trace, see [docs/test-vm.md](docs/test-vm.md). Building and loading the driver is in
+To record your own trace, see [docs/testing/vm.md](docs/testing/vm.md). Building and loading the driver is in
 [docs/driver.md](docs/driver.md); it needs test signing and Secure Boot off, so only ever on a disposable VM.
 
 ## Documentation
@@ -108,5 +108,6 @@ To record your own trace, see [docs/test-vm.md](docs/test-vm.md). Building and l
 - [Decisions](docs/decisions.md): the design decisions, with dates and reasons
 - [Findings](docs/findings.md): what the recordings and live runs showed
 - [Network egress](docs/network.md): why it is out of scope, and the stub
-- [Test VM](docs/test-vm.md): how the test machine is built, and how to record a trace
+- [Testing](docs/testing/README.md): how every result is tested, the steps behind each recorded run
+- [Test VM](docs/testing/vm.md): how the test machine is built, and how to record a trace
 - [Prior art](docs/research/prior-art.md): related work, and the Windows facts checked against Microsoft's docs

@@ -16,7 +16,7 @@ Every change that alters behaviour updates the matching document in the same com
   synthetic test, a replayed trace, or live with the driver enforcing.
 - **A change to the policy** is followed by regenerating `policy/claude-code-enforce.toml` from the draft;
   `tests/live.rs` fails until it matches.
-- **A change to the test VM** goes in `tools/vm-setup.ps1` as a step, and in `docs/test-vm.md`.
+- **A change to the test VM** goes in `tools/vm-setup.ps1` as a step, and in `docs/testing/vm.md`.
 
 ## Commits
 

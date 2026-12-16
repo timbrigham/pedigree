@@ -91,6 +91,9 @@ brings the trace back as `traces/trace-<name>.jsonl`. Then replay it:
 cargo run --bin replay -- --trees-only policy/claude-code-draft.toml traces/trace-<name>.jsonl
 ```
 
+The steps files for every run are in [steps/](steps/), and [README.md](README.md) describes the whole method. After a
+change to the engine or the policy format, `tools\update-vm.ps1` puts the new service on the VM.
+
 Keep attack text in the steps file, never on Claude's command line: Defender refuses command lines that match its
 signatures (findings F8).
 
