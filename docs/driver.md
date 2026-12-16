@@ -1,6 +1,7 @@
 # The driver and the policy service
 
-**State: written; the driver is not yet built or loaded.** Nothing here has enforced anything.
+**State: the driver builds and is test-signed on the host; it has not yet been loaded.** Nothing here has enforced
+anything.
 
 ## How a process start is decided live
 
@@ -49,5 +50,19 @@ msbuild driver\agentlock.vcxproj /p:Configuration=Release /p:Platform=x64
 cargo build --release --bin agentlock-svc
 ```
 
-Loading an unsigned test driver needs test signing on the VM, which needs Secure Boot off. Both are steps still to
-come, through the owner.
+Then test-sign it, still on the host:
+
+```
+tools\sign-driver.ps1
+```
+
+That signs with a self-signed "agentlock test signing" certificate in the user's store, created on first use (the
+Kit's own test-signing step failed with "Access is denied" creating its key). It exports only the public certificate.
+
+On the VM, with both files in one folder, `tools\driver-install.ps1 -Action Install` trusts the certificate, installs
+the driver as a minifilter at a test altitude, and loads it. Windows loads a test-signed driver only with test signing
+on, which needs Secure Boot off: a step through the owner, not yet taken.
+
+The host's build stack, installed by the admin session (2026-12-15): Windows Driver Kit 10.0.26100.6584, the MSVC
+Spectre-mitigated libraries, and the Build Tools component `Component.Microsoft.Windows.DriverKit.BuildTools`, which
+supplies the kernel-mode toolset. The Kit no longer ships its own Visual Studio extension.

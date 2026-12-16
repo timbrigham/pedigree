@@ -10,7 +10,7 @@
 | **Replay** (`src/replay.rs`, `src/bin/replay.rs`) | working | Feeds a trace through the engine; the test harness for real sessions. Reports children of a refused start as cascades, not decisions |
 | **Wrapper** (`src/bin/agentlock-run.rs`) | first version | Starts Claude and waits; the root of every agent tree and the one sanctioned orphan. Enforces nothing yet |
 | **VM runner** (`tools/run-on-vm.ps1`) | working | Runs a Claude session on the VM as the agent, through the wrapper, and brings back its trace |
-| **Driver** (`driver/`) | written, not yet built | Kernel process-creation callback that asks the service before each process runs (docs/driver.md) |
+| **Driver** (`driver/`) | builds and is test-signed; not yet loaded | Kernel process-creation callback that asks the service before each process runs (docs/driver.md) |
 | **Network egress** | out of scope (D13) | Left to the organization's gateway or firewall; a per-account firewall rule is stubbed in `tools/egress-block.ps1` (docs/network.md) |
 | **Policy service** (`src/bin/agentlock-svc.rs`) | written, untested with the driver | Runs the engine for the driver; finds each start's SIDs and signer, and writes a live trace |
 
