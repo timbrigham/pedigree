@@ -77,7 +77,7 @@ write, and the service enforces it; the tray app that shows the prompt cannot ch
 |---|---|---|---|
 | `approvers` | list of SIDs | `[]` | Users or groups whose tray app may answer. Never the agent's account. Empty means no one can approve, so every ask is a refusal |
 | `max_window_minutes` | integer | `0` | Longest an approval may cover. `0` offers only "allow once" |
-| `prompt_seconds` | integer | `120` | How long a prompt stays open; when it lapses, the start stays refused |
+| `prompt_seconds` | integer | `120` | How long the tray prompt stays on screen and can be answered. When it lapses, the prompt closes and the start stays refused |
 | `max_pending` | integer | `3` | Most prompts waiting at once. Beyond this a new ask is refused without a prompt |
 | `audit_log` | path | none | File the service appends every prompt and answer to |
 

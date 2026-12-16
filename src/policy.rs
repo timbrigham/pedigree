@@ -53,7 +53,8 @@ pub struct AskSettings {
     /// Longest window an approval may cover, in minutes. 0 means only "allow once" is offered.
     #[serde(default)]
     pub max_window_minutes: u32,
-    /// How long a prompt stays open, in seconds. When it lapses the start stays refused.
+    /// How long the tray prompt stays on screen and can be answered, in seconds. When it lapses the prompt closes and
+    /// the start stays refused.
     #[serde(default = "default_prompt_seconds")]
     pub prompt_seconds: u32,
     /// Most prompts waiting at once. Beyond this, a new ask is refused without a prompt, so the agent cannot bury
