@@ -22,3 +22,9 @@ Tested once on the VM (findings F16): with the rule, the agent's Python and Powe
 the administrator could, and the agent could still reach 127.0.0.1. With the rule in place, Claude Code itself cannot
 reach Anthropic's API either. A working setup would route the agent through a proxy that allows named sites. That
 proxy is not built here.
+
+## Later: cross-session messages
+
+The confined Claude reached the operator's other sessions through Claude's own connection to Anthropic (findings
+F17). A firewall with TLS inspection could tell those messages apart from ordinary model traffic, and cut them. Tim's
+view, 2026-12-15; not tested.
