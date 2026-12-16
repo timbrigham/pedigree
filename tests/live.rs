@@ -116,3 +116,11 @@ fn every_claude_goes_through_the_wrapper_live() {
     // Windows Terminal's OpenConsole, started by the scheduler as a task's console (findings F24).
     assert_eq!(agree("multi1-live", &[]), 5);
 }
+
+#[test]
+fn the_wrapper_refuses_permission_bypass_live() {
+    // Through tasks: the wrapper with --version ran; with --dangerously-skip-permissions or --permission-mode
+    // bypassPermissions, Claude was refused and the wrapper exited 127. The other three refusals are each task's
+    // OpenConsole (findings F25).
+    assert_eq!(agree("multi2-live", &[]), 5);
+}

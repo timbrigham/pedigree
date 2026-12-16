@@ -300,3 +300,29 @@ fn every_claude_goes_through_the_wrapper() {
     let d = e.on_start(&start(54, 20, Some(BASH), CLAUDE, "claude"));
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
 }
+
+#[test]
+fn the_wrapper_refuses_options_that_turn_off_permission_checks() {
+    // D16: a session can start a second wrapped session through a task, and so chooses its options.
+    let mut e = engine("enforce");
+    let svchost = r"C:\Windows\System32\svchost.exe";
+    let d = e.on_start(&start(5, 900, Some(svchost), WRAPPER, "agentlock-run claude"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    for (pid, cmd) in [
+        (10, "claude -p x --dangerously-skip-permissions"),
+        (11, "claude -p x --permission-mode bypassPermissions"),
+        (12, "claude -p x --PERMISSION-MODE=BypassPermissions"),
+        (13, "claude --allow-dangerously-skip-permissions"),
+    ] {
+        let d = e.on_start(&start(pid, 5, Some(WRAPPER), CLAUDE, cmd));
+        assert_eq!(d.verdict, Verdict::Deny, "{cmd}: {}", d.reason);
+        assert!(d.reason.contains("permission checks"), "{}", d.reason);
+    }
+    // The options the VM runner uses are fine.
+    let d = e.on_start(&start(20, 5, Some(WRAPPER), CLAUDE,
+        "claude -p x --allowedTools Bash(*) --permission-mode acceptEdits --max-turns 40"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    // Claude no longer starts Claude, even inside a session.
+    let d = e.on_start(&start(21, 20, Some(CLAUDE), CLAUDE, "claude -p y"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+}

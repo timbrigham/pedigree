@@ -40,9 +40,17 @@ anywhere = ["conhost"]
 
 [[program]]
 id = "agentlock-run"
-# The wrapper, installed where the agent cannot write. It may start only Claude.
+# The wrapper, installed where the agent cannot write. It may start only Claude, and this is the only way to start
+# Claude (D15). Sessions may be started by anything outside a tree, including a task a session registers, so the
+# wrapper refuses the options that turn off Claude Code's own permission checks (D16).
 image = ['C:\Program Files\agentlock\agentlock-run.exe']
-children = ["claude"]
+children = [
+    { id = "claude", args = { deny = [
+        { any = ["--dangerously-skip-permissions", "--allow-dangerously-skip-permissions",
+                 "--dangerously-skip-permissions=*", "--allow-dangerously-skip-permissions=*",
+                 "bypassPermissions", "--permission-mode=bypassPermissions"], reason = "claude: option that turns off Claude Code's permission checks" },
+    ] } },
+]
 
 [[program]]
 id = "claude"
@@ -55,7 +63,6 @@ image = [
 ]
 signer = ["Anthropic, PBC"]
 children = [
-    "claude",
     "bash",
     # Claude's own git calls (trace-attack1): read-only queries with every hook and fsmonitor turned off. Git the
     # agent runs through its shell arrives by powershell -> git instead, under the git program's full rules.

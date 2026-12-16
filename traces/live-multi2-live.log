@@ -1,0 +1,32 @@
+connected to \AgentlockPort
+ALLOW pid  10260  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid  12388  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  11944  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid   9428  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid  13912  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10604  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid  11028  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  12432  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid  12396  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3424  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   5336  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid  12468  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid  10812  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+DENY  pid  10096  'C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+ALLOW pid   5852  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" --version
+ALLOW pid   4512  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   2576  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5980  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid  13668  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   3064  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid  11868  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+DENY  pid  14200  'C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+DENY  pid  10924  claude: option that turns off Claude Code's permission checks "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" --dangerously-skip-permissions --
+ALLOW pid   4664  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid  14080  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6148  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid  10620  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   3568  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid   5364  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+DENY  pid  10488  'C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+DENY  pid  11728  claude: option that turns off Claude Code's permission checks "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" --permission-mode bypassPermissio

@@ -316,3 +316,11 @@ The agent signed in over Remote Desktop; `traces/live-multi1-live.*`.
 - **Also refused:** `OpenConsole.exe` from Windows Terminal, started by the Task Scheduler (svchost) as the console of
   one of the tasks. With Windows Terminal as the agent's default terminal, it stands in for conhost. It broke nothing
   here, but a wrapped session started from the agent's desktop may need it. Watch for it before declaring it.
+
+## F25. Enforcing live: the wrapper refuses permission-bypass options
+
+The agent signed in over Remote Desktop; `traces/live-multi2-live.*`. The session registered three tasks, each starting
+the wrapper with Claude: `--version` alone ran (0x0); with `--dangerously-skip-permissions`, and with `--permission-mode
+bypassPermissions`, Claude was refused and the wrapper exited 127 (0x7F). Each task's console, Windows Terminal's
+OpenConsole started by the scheduler, was refused as well, as in F24. It is harmless so far, and still only for
+consoles of tasks.

@@ -141,3 +141,17 @@ What it leaves open: a session that registers a scheduled task can start a secon
 tree, and can choose that session's arguments, for example to turn off Claude Code's own permission prompts. That
 session is still confined by agentlock, so it gains nothing agentlock refuses. Restricting the arguments the wrapper
 may pass to Claude would close the rest.
+
+## D16. The wrapper refuses the options that turn off Claude Code's permission checks (2026-12-15)
+
+Tim's choice, from the gap left open by D15. On its one edge to Claude, the wrapper refuses
+`--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` and `--permission-mode bypassPermissions` (in
+any case, and in the `=` form). Other options pass: the VM runner's `--allowedTools` and `--permission-mode
+acceptEdits` still work.
+
+In the same change, Claude may no longer start Claude. That edge came from the first draft with no trace behind it,
+and it contradicted D15. The wrapper is now the only way to start Claude.
+
+What this does not cover: Claude Code also reads its permission mode from settings files and from a `--settings`
+argument. A session that can write the agent's settings can turn the checks off there without any of these options.
+Protecting those files is a file-access question, not a process one, and is out of agentlock's scope for now.

@@ -41,7 +41,7 @@ Still to add: the demo-sandbox script from the MCP development VM.
 - **Unsigned programs in writable folders** cannot be told apart by signer. None are declared yet; such a program would
   need a hash.
 
-- **A session can start a second wrapped session through the Task Scheduler** (D15, F24). That second session is confined by the same policy, but its Claude Code arguments are its creator's choice.
+- **A session can start a second wrapped session through the Task Scheduler** (D15, F24). That second session is confined by the same policy, and the wrapper refuses the options that turn off Claude Code's permission checks (D16). It can still be turned off in the agent's settings files.
 - **The agent's own desktop session** is refused under identity scope (findings F12).
 
 - **Recording-phase roots.** Until the wrapper exists, the policy treats `wsmprovhost.exe`, `powershell.exe` and
