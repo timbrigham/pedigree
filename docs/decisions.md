@@ -267,3 +267,34 @@ Four reviews in a row found spellings the argument rules did not list. That is w
 speed bump that stops the obvious and the careless. The README says so at the top. What stops a destructive push is
 on the server (branch protection, a pre-receive hook); what pedigree adds is that the agent cannot reach for a program
 it has no edge to, however deep in its tree.
+
+## D24. A third verdict: ask the human at the keyboard, through a tray prompt the service controls (2026-12-16)
+
+Allow lists say what is known to be fine and deny lists what is known to be bad. Four reviews showed the space
+between is large (D23), and refusing all of it outright refuses legitimate work. So a policy gets a third class:
+**ask**. Deny wins, then ask, then allow. A new rule key, `options`, lists the options a command may take; an option
+not listed is asked about rather than refused. An undeclared program is still refused outright.
+
+How it is asked:
+- **The service decides; the tray only asks.** The policy service (SYSTEM) holds pending requests, grants approvals,
+  applies expiry and writes the audit log. A tray app running in the approver's own session, as the approver, shows
+  a request and returns the click. It cannot widen anything.
+- **Only an approver can answer.** The service accepts the tray's connection only from accounts or groups the policy
+  names as approvers, and never from the agent's account or session. With no approver connected (a headless run),
+  ask is deny.
+- **The prompt shows what will run:** the family line (`claude -> bash -> deploy.sh -> git push --force`), the
+  signer, and the rule that asked. The command line is the agent's text and is shown as such.
+- **Approvals are narrow:** allow once (that exact parent, image and command line, used on first match), or allow the
+  same exact start for a window the policy caps. No approval writes a rule.
+- **First version: refuse now, approve for next time.** The start is refused at once, the prompt appears, and an
+  approval lets the same start through when it is tried again. The driver's two-second wait and fail-open are
+  unchanged. Holding the start until the human answers needs the driver to wait for a human and to treat a timeout
+  as deny; that is for later.
+
+Its behaviour is set centrally, in an `[ask]` section of the policy file, writable only by administrators: who may
+approve, which approval scopes are offered and the longest window, the timeout and what it means (deny), a limit on
+pending prompts beyond which new ones are denied (so the agent cannot bury the human in prompts), and the audit log.
+The file is laid out so GPO or Intune can deploy it later.
+
+What it rules out: approving from the agent's own session, approvals that outlive their window, and the tray as a
+second source of policy. It also means a prompt the human cannot see in time is a refusal, never an allow.
