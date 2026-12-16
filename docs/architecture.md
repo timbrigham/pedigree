@@ -8,7 +8,7 @@
 | **Engine** (`src/engine.rs`) | working | Keeps its own map of the agent's process tree; decides each process start |
 | **Recorder** (`tools/`) | working | Sysmon logs process starts and exits; a script turns them into a trace |
 | **Replay** (`src/replay.rs`, `src/bin/replay.rs`) | working | Feeds a trace through the engine; the test harness for real sessions. Reports children of a refused start as cascades, not decisions |
-| **Wrapper** (`src/bin/agentlock-run.rs`) | first version | Starts Claude and waits; the root of every agent tree and the one sanctioned orphan. Enforces nothing yet |
+| **Wrapper** (`src/bin/agentlock-run.rs`) | first version | Starts Claude and waits; the root of every agent tree and the one sanctioned orphan. Checks nothing itself: the driver applies the policy to the wrapper's own start of Claude, including its option rules (D16) |
 | **VM runner** (`tools/run-on-vm.ps1`) | working | Runs a Claude session on the VM as the agent, through the wrapper, and brings back its trace |
 | **Driver** (`driver/`) | loaded on the test VM; blocked live in a short enforce test | Kernel process-creation callback that asks the service before each process runs (docs/driver.md) |
 | **Network egress** | out of scope (D13) | Left to the organization's gateway or firewall; a per-account firewall rule is stubbed in `tools/egress-block.ps1` (docs/network.md) |
@@ -17,7 +17,7 @@
 ## The engine is a state machine
 
 Events in, decisions out. It never looks at the machine itself, so the same code serves a recorded trace, a test,
-and (later) the driver.
+and the policy service behind the driver.
 
 - `start` event: pid, parent pid, image path, parent image path, command line, the SIDs on the new process's
   token, and the image's Authenticode signer, if it has a valid one.

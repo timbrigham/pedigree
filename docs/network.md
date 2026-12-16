@@ -25,6 +25,6 @@ proxy is not built here.
 
 ## Later: cross-session messages
 
-The confined Claude reached the operator's other sessions through Claude's own connection to Anthropic (findings
-F17). A firewall with TLS inspection could tell those messages apart from ordinary model traffic, and cut them. Tim's
-view, 2026-12-15; not tested.
+The confined Claude reached the maintainer's other sessions through Claude's own connection to Anthropic (findings
+F17). A firewall with TLS inspection could tell those messages apart from ordinary model traffic, and cut them. The
+maintainer's view, 2026-12-15; not tested.

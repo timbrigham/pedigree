@@ -49,7 +49,7 @@ fn ordinary_work_is_allowed() {
 }
 
 #[test]
-fn force_push_is_denied_in_any_spelling() {
+fn force_push_is_denied_in_the_listed_spellings() {
     let mut e = engine("enforce");
     session(&mut e);
     for cmd in [
@@ -337,4 +337,16 @@ fn a_truncated_command_line_is_refused_in_scope() {
     let d = e.on_start(&Start { truncated: true, ..start(30, 20, Some(BASH), GIT, "git status") });
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
     assert!(d.reason.contains("too long to check"), "{}", d.reason);
+}
+
+#[test]
+fn known_gap_equivalent_git_spellings_pass() {
+    // Argument rules match the spellings they list. These equivalents are NOT caught (docs/incidents.md, known gaps):
+    // combined short flags. This test pins the gap so a fix shows up as a change here.
+    let mut e = engine("enforce");
+    session(&mut e);
+    for (pid, cmd) in [(60, "git push -uf origin main"), (61, "git commit -nm x")] {
+        let d = e.on_start(&start(pid, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Allow, "{cmd}: the gap is closed; update docs/incidents.md and this test");
+    }
 }

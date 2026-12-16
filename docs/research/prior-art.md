@@ -119,11 +119,11 @@ Microsoft's recommended block rules (LOLBins) are at
 
 ## 7. Design consequences to take into Phase 1
 
-- **Tim's ruling (12-15): no WDAC.** WDAC has no condition on program arguments, and none on parent and child either.
+- **Maintainer's ruling (12-15): no WDAC.** WDAC has no condition on program arguments, and none on parent and child either.
   Its "process that launched the app" basis is the managed-installer origin tag, not a general parent rule. It is
   also machine-wide. AppLocker has neither condition, which is verified in section 4. Lineage therefore comes from
   the agent account, and arguments come from the wrapper.
-- **Tim's ruling (12-15): not dependent on the account alone.** The goal is to represent the parent-to-child map
+- **Maintainer's ruling (12-15): not dependent on the account alone.** The goal is to represent the parent-to-child map
   explicitly (for example: claude may start git, git may start ssh, nothing else may start ssh), with argument rules
   on each edge. The account stays a layer, not the mechanism.
   - Blocking each process creation before it runs, with the parent, image and command line in hand, is available
@@ -160,7 +160,7 @@ Microsoft's recommended block rules (LOLBins) are at
 
 ## 8. Reusing an existing signed driver (searched 2026-12-15)
 
-Question (Tim): is there a free tool whose driver could be reused, so that only the policy engine needs writing?
+Question: is there a free tool whose driver could be reused, so that only the policy engine needs writing?
 **Answer: no clean reuse found.**
 
 | Tool | Blocks before run? | Parent / command line | Decision by our service? | Signed | Licence / status |

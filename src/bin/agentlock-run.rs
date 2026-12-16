@@ -2,7 +2,8 @@
 //!
 //! Usage: agentlock-run <program> [arguments...]
 //!
-//! This version enforces nothing. Its job is to be the root of an agent tree: the policy names its image under
+//! It checks nothing itself. The driver and policy service apply the policy to every start, the wrapper's own
+//! start of Claude included (the options rule of decision D16). Its job is to be the root of an agent tree: the policy names its image under
 //! `wrapper`, or declares it as a program that may start `claude`. It is installed where the agent cannot write
 //! (C:\Program Files\agentlock), so the agent cannot replace it.
 //!

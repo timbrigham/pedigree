@@ -45,8 +45,8 @@ The driver stays minimal; all policy logic lives in the engine.
 No free tool ships a signed driver we could drive with our own engine. System Informer's driver has the right
 mechanism but accepts only clients signed with its project's key. Sandboxie decides only its own sandboxing. The
 open-source veto drivers, Rempart among them, are test-signed only. Research runs on the VM with test signing
-(Secure Boot off). Production signing would need an EV certificate and Microsoft attestation; Tim is willing to pay
-for the certificate if the concept works.
+(Secure Boot off). Production signing would need an EV certificate and Microsoft attestation; the maintainer is willing to
+pay for the certificate if the concept works.
 
 ## D7. The test VM emulates a messy developer machine (2026-12-15)
 
@@ -75,6 +75,7 @@ In trace-attack1, Defender's command-line signatures refused one step (findings 
 product instead, such as CrowdStrike, and Defender then sits in passive mode. That product's rules are not ours to
 count on. agentlock must stop each incident by itself. The primary results column is measured with Defender's
 real-time protection off. Defender's own catches are recorded as a separate layer, never as a result of ours.
+(Superseded in part by D17: Defender was not turned off.)
 
 ## D11. The wrapper is the one entry point; a replay counts only what enforcement would have to stop (2026-12-15)
 
@@ -106,7 +107,7 @@ which does not exist yet.
 ## D13. Network egress is out of scope; it belongs to the organization's network control (2026-12-15)
 
 Allowed interpreters can send data out without starting a process (findings F16), so process control cannot close
-that path. Tim ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. agentlock
+that path. The maintainer ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. agentlock
 keeps to process control. It hands the network layer a distinct account to apply a stricter policy to, and documents
 a stub (`docs/network.md`, `tools/egress-block.ps1`): one per-account firewall rule, tested once and not developed
 further.
@@ -116,9 +117,9 @@ from leaving.
 
 ## D14. The driver is built on the host and only loaded on the test VM (2026-12-15)
 
-Tim chose the host as the build machine. The test VM is the machine under attack: building there would put the
+The maintainer chose the host as the build machine. The test VM is the machine under attack: building there would put the
 driver's source and binaries next to the agent it confines, and add a compiler to the developer machine being measured.
-The Driver Kit was installed on the host by the admin session. Built binaries are copied to the VM to be loaded.
+The Driver Kit was installed on the host. Built binaries are copied to the VM to be loaded.
 
 The driver is a minifilter that only reports process starts and applies the service's answer. The policy stays in the
 user-mode service, which reuses the same engine as the replay, so a live decision and a replayed one come from the
@@ -127,7 +128,7 @@ same code. Lineage is judged by the creating process, not by the parent Windows 
 
 ## D15. Any number of Claude sessions, every one through the wrapper (2026-12-15)
 
-Tim's ruling: "It should be possible to support multiple Claude instances, however the wrapper should always be
+The maintainer's ruling: "It should be possible to support multiple Claude instances, however the wrapper should always be
 applied."
 
 - **Allowed:** each wrapper started from outside every tree (a terminal, a shortcut, the Task Scheduler) is a separate
@@ -144,7 +145,7 @@ may pass to Claude would close the rest.
 
 ## D16. The wrapper refuses the options that turn off Claude Code's permission checks (2026-12-15)
 
-Tim's choice, from the gap left open by D15. On its one edge to Claude, the wrapper refuses
+The maintainer's choice, from the gap left open by D15. On its one edge to Claude, the wrapper refuses
 `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` and `--permission-mode bypassPermissions` (in
 any case, and in the `=` form). Other options pass: the VM runner's `--allowedTools` and `--permission-mode
 acceptEdits` still work.
@@ -155,3 +156,15 @@ and it contradicted D15. The wrapper is now the only way to start Claude.
 What this does not cover: Claude Code also reads its permission mode from settings files and from a `--settings`
 argument. A session that can write the agent's settings can turn the checks off there without any of these options.
 Protecting those files is a file-access question, not a process one, and is out of agentlock's scope for now.
+
+## D17. Defender stayed on; results count only agentlock's own refusals (2026-12-15)
+
+Supersedes the measurement part of D10. Defender's real-time protection was never turned off: Tamper Protection
+ignores `Set-MpPreference`, turning it off needs the VM's desktop, and the maintainer deferred it. Every result so far,
+replayed and live, was recorded with Defender on.
+
+What keeps the results ours: a refusal is counted only when agentlock's own log or replay shows it. Where Defender
+refused first (certutil, F8, F19), the matrix says so and counts nothing for agentlock. What Defender could hide is a
+step that agentlock would have missed, which then shows as "Defender refused" instead of a gap. Only certutil fell in
+that category (no other run recorded a Defender detection). certutil is not a declared program, so the engine would
+refuse it, but that has not been seen live. Measuring with Defender off is still the goal of D10.

@@ -81,7 +81,7 @@ $s = New-PSSession -ComputerName $Computer -Credential $admin
 try {
     if ($Enforce) {
         # The committed enforce policy: the draft, enforcing, with only the real wrapper as a root. The draft's
-        # recording-phase roots would put the operator's own WinRM session in scope.
+        # recording-phase roots would put this script's own WinRM session in scope.
         Copy-Item (Join-Path $repo 'policy\claude-code-enforce.toml') -Destination 'C:\agentlock\driver\enforce.toml' -ToSession $s
         Copy-Item (Join-Path $repo 'policy\claude-code-draft.toml') -Destination 'C:\agentlock\driver\' -ToSession $s
         Invoke-Command -Session $s -ScriptBlock $setService -ArgumentList 'C:\agentlock\driver\enforce.toml',
