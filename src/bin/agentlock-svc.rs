@@ -319,6 +319,7 @@ mod win {
                 signer: signer_of(&image),
                 image,
                 command_line,
+                truncated: h.command_line_truncated != 0,
             };
             let d = engine.on_start(&start);
             let verdict = if d.verdict == Verdict::Deny { VERDICT_DENY } else { VERDICT_ALLOW };

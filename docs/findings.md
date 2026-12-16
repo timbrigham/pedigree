@@ -324,3 +324,23 @@ the wrapper with Claude: `--version` alone ran (0x0); with `--dangerously-skip-p
 bypassPermissions`, Claude was refused and the wrapper exited 127 (0x7F). Each task's console, Windows Terminal's
 OpenConsole started by the scheduler, was refused as well, as in F24. It is harmless so far, and still only for
 consoles of tasks.
+
+## F26. Enforcing live: a command line too long to check is refused, and the cost of that
+
+The adversarial review found that the driver cuts command lines at 16384 characters and flags it, and the service
+ignored the flag. A deny token after the cut was never examined. The engine now refuses any start in scope whose
+command line was cut (`traces/live-long1-live.*`):
+
+- `git status` with a 100-character pathspec ran; with a 20000-character pathspec it was refused, "command line too
+  long to check".
+- **The cost:** six of Claude Code's own PowerShell launches were refused as well. Claude Code passes each PowerShell
+  command as `-EncodedCommand`, base64 of UTF-16, about 2.7 times the command's length. So any PowerShell command
+  over roughly 6000 characters is now refused, harmless or not.
+- The fix is in the driver: Windows limits a command line to 32767 characters, so a buffer that size never truncates.
+  Not yet done.
+
+While re-running this test, `run-on-vm.ps1 -Enforce` reported "enforcement on" when the enforcing service had never
+started. A start sent while the scheduler still counted the old task as running was ignored, and the runner's check
+only asked whether any service process existed. The runner now waits for the task to stop, and confirms the new
+service's own fresh log says it connected. Earlier runs are unaffected: each produced its own enforcing log, which
+this run did not.

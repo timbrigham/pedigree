@@ -1,7 +1,9 @@
 # The driver and the policy service
 
-**State: loaded on the test VM and working.** In a short enforce-mode test it blocked the agent's `whoami` and `git`
-(findings F18). It normally runs with the audit policy, so it decides and logs but allows everything.
+**State: loaded on the test VM and working.** Run with the policy in enforce mode, it refused every start the policy
+refuses in the recorded attack sessions, and let ordinary development run (findings F18 to F26, the "Blocked live"
+column of docs/incidents.md). Between test runs it uses the audit policy, so it decides and logs but allows everything.
+It fails open (below), so it is a research prototype, not a protection.
 
 ## How a process start is decided live
 
@@ -31,7 +33,12 @@ only administrators and SYSTEM. The driver filters no file operations.
 ## Known limits of this first version
 
 - **It fails open.** No service connected, no answer within two seconds, or no memory for the message: the process
-  starts. That suits the audit phase. Enforcing needs fail-closed for processes in scope.
+  starts. That suits the audit phase. Enforcing needs fail-closed for processes in scope. **The agent can probably
+  cause the timeout itself** by starting many processes at once, since one service thread answers every start on the
+  machine (not tested). Until fail-closed exists, enforcement can be bypassed.
+- **Command lines over 16384 characters are cut.** The service refuses any start in scope whose command line was cut,
+  so nothing hides after the cut, but long harmless commands are refused too (F26). A 32767-character buffer, the
+  Windows limit, would end truncation.
 - **One thread.** Every process start on the machine waits in line for the service.
 - **The signer is read after the callback.** A file swapped between the start and the read is a race. The kernel's
   cached signing level, or holding the image section, would close it.
@@ -61,8 +68,11 @@ Kit's own test-signing step failed with "Access is denied" creating its key). It
 
 On the VM, with both files in one folder, `tools\driver-install.ps1 -Action Install` trusts the certificate, installs
 the driver as a minifilter at a test altitude, and loads it. Windows loads a test-signed driver only with test signing
-on, which needs Secure Boot off: a step through the owner, not yet taken.
+on, which needs Secure Boot off.
 
-The host's build stack, installed by the admin session (2026-12-15): Windows Driver Kit 10.0.26100.6584, the MSVC
+> **Only on a disposable VM.** Test signing, Secure Boot off, and a self-signed code-signing certificate trusted
+> machine-wide all weaken the machine: anyone holding that certificate's private key can sign a driver it will load.
+
+The host's build stack (2026-12-15): Windows Driver Kit 10.0.26100.6584, the MSVC
 Spectre-mitigated libraries, and the Build Tools component `Component.Microsoft.Windows.DriverKit.BuildTools`, which
 supplies the kernel-mode toolset. The Kit no longer ships its own Visual Studio extension.

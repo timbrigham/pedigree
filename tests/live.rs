@@ -124,3 +124,10 @@ fn the_wrapper_refuses_permission_bypass_live() {
     // OpenConsole (findings F25).
     assert_eq!(agree("multi2-live", &[]), 5);
 }
+
+#[test]
+fn truncated_command_lines_are_refused_live() {
+    // git status with a 20000-character pathspec: refused, as were six of Claude's own PowerShell launches carrying the
+    // same text as -EncodedCommand (findings F26). The 100-character version ran.
+    assert_eq!(agree("long1-live", &[]), 9);
+}

@@ -26,6 +26,7 @@ fn start(pid: u32, ppid: u32, parent_image: Option<&str>, image: &str, cmd: &str
         sids: vec![AGENT_SID.into()],
         // The real binaries' signers (trace-attack3): Claude is signed by Anthropic.
         signer: (image == CLAUDE).then(|| "Anthropic, PBC".into()),
+        truncated: false,
     }
 }
 
@@ -325,4 +326,15 @@ fn the_wrapper_refuses_options_that_turn_off_permission_checks() {
     // Claude no longer starts Claude, even inside a session.
     let d = e.on_start(&start(21, 20, Some(CLAUDE), CLAUDE, "claude -p y"));
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+}
+
+#[test]
+fn a_truncated_command_line_is_refused_in_scope() {
+    // The driver passes at most 16384 characters of a command line; Windows allows about 32767. A deny token placed
+    // after the cut would never be seen, so a truncated start in scope is refused whatever it is.
+    let mut e = engine("enforce");
+    session(&mut e);
+    let d = e.on_start(&Start { truncated: true, ..start(30, 20, Some(BASH), GIT, "git status") });
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    assert!(d.reason.contains("too long to check"), "{}", d.reason);
 }

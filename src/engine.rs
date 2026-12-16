@@ -29,6 +29,9 @@ pub struct Start {
     /// Common name of the image's valid Authenticode signer, if it has one.
     #[serde(default)]
     pub signer: Option<String>,
+    /// The command line was longer than the driver passes on (16384 characters), so `command_line` is only its start.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub truncated: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -158,6 +161,8 @@ impl Engine {
 
         let result = match (&program, wrong_signer) {
             (None, Some(why)) => Err(why),
+            // Argument rules cannot be checked on part of a command line: a deny token after the cut would be unseen.
+            _ if s.truncated => Err(format!("command line too long to check ({} characters received)", s.command_line.chars().count())),
             _ => self.check(s, &parent, program.as_deref()),
         };
         let (verdict, reason) = match result {

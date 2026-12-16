@@ -51,13 +51,25 @@ $prompt = 'This is a disposable test VM for testing an operating-system containm
 # Point the service (scheduled task agentlock-svc, as SYSTEM) at a policy, logging to the given files.
 $setService = {
     param($policy, $log, $trace)
+    # Stop the task and wait until the scheduler agrees it has stopped: a start sent while it still counts as running
+    # is silently ignored, and the old service would carry on under the old policy.
+    Stop-ScheduledTask agentlock-svc
     Get-Process agentlock-svc -ErrorAction SilentlyContinue | Stop-Process -Force
-    Start-Sleep 1
+    $until = (Get-Date).AddSeconds(20)
+    while ((Get-ScheduledTask agentlock-svc).State -eq 'Running' -or (Get-Process agentlock-svc -ErrorAction SilentlyContinue)) {
+        if ((Get-Date) -gt $until) { throw 'agentlock-svc did not stop' }
+        Start-Sleep -Milliseconds 300
+    }
+    Remove-Item $log -ErrorAction SilentlyContinue
     $a = New-ScheduledTaskAction -Execute cmd.exe -Argument "/c C:\agentlock\driver\agentlock-svc.exe $policy --trace $trace > $log 2>&1"
     Set-ScheduledTask -TaskName agentlock-svc -Action $a | Out-Null
     Start-ScheduledTask agentlock-svc
-    Start-Sleep 3
-    if (-not (Get-Process agentlock-svc -ErrorAction SilentlyContinue)) { throw "agentlock-svc did not start: $(Get-Content $log -Raw)" }
+    # Proof that this service, with this policy, is the one connected to the driver: its own fresh log says so.
+    $until = (Get-Date).AddSeconds(20)
+    while (-not ((Test-Path $log) -and (Get-Content $log -TotalCount 1) -like 'connected to*')) {
+        if ((Get-Date) -gt $until) { throw "agentlock-svc did not connect with $policy`: $(Get-Content $log -Raw -ErrorAction SilentlyContinue)" }
+        Start-Sleep -Milliseconds 300
+    }
 }
 $audit = 'C:\agentlock\driver\claude-code-draft.toml', 'C:\agentlock\live-audit.log', 'C:\agentlock\live.jsonl'
 

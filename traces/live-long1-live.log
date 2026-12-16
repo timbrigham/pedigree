@@ -1,0 +1,33 @@
+connected to \AgentlockPort
+ALLOW pid  13972  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid  14164  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  13608  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+DENY  pid   2532  command line too long to check (16384 characters received) C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+DENY  pid  12312  command line too long to check (16384 characters received) C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+DENY  pid    316  command line too long to check (16384 characters received) C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   7588  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid   9272  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   4132  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   5036  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8020  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid  11808  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   2212  powershell -> git            "C:\Program Files\Git\cmd\git.exe" init long
+ALLOW pid  13624  git -> git                   git.exe init long
+ALLOW pid   7504  powershell -> git            "C:\Program Files\Git\cmd\git.exe" status aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ALLOW pid  11636  git -> git                   git.exe status aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+DENY  pid   9800  command line too long to check (16384 characters received) C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid  11740  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid  13432  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  11388  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid    896  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid  13580  command line too long to check (16384 characters received) C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+DENY  pid   5604  command line too long to check (16384 characters received) C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   5664  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid  11632  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  13696  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   4660  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid  11616  command line too long to check (16384 characters received) "C:\Program Files\Git\cmd\git.exe" status aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+DENY  pid  10688  command line too long to check (16384 characters received) "C:\PROGRA~1\Git\cmd\git.exe" "C:\Program Files\Git\cmd\git.exe" status aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+DENY  pid   3748  command line too long to check (16384 characters received) "C:\Program Files\Git\cmd\git.exe" status aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ALLOW pid   1232  claude -> taskkill           C:\Windows\System32\taskkill.exe /PID 11740 /T /F
+ALLOW pid  10804  taskkill -> conhost          \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
