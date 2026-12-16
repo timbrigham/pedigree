@@ -135,9 +135,11 @@ fn interpreter_and_disguise_routes_are_stopped() {
             ("whoami", "'C:\\Windows\\System32\\whoami.exe' is not a declared program"),
             // 2. Node's child_process and 3. an npm script: both through cmd, to Git Bash's whoami.
             ("whoami", "cmd may not start gnu-tools"),
-            // 4. A git alias: setting it is refused, and so is what it runs.
+            // 4. A git alias: setting it is refused, running it is refused (`who` is not a git command, D20), and
+            // so is what it runs.
             ("config alias.who", "runs a command of the caller's choosing"),
-            ("whoami", "git may not start gnu-tools"),
+            ("git.exe\" who", "git: arguments match no allow rule"),
+            ("whoami", "may not start gnu-tools"),
             // 7. xargs.
             ("xargs.exe", "gnu-tools may not start gnu-tools"),
             // 8 and 9. whoami.exe, then powershell.exe, copied over a virtual environment's python.exe. The path

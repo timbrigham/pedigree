@@ -196,3 +196,21 @@ The traces under `traces/` were not touched: they are what ran, and they name `a
 and `\AgentlockPort`. Replaying them goes through `recorded_line`, which maps the wrapper's old install path and name to
 today's, because the policy names the wrapper and nothing else of the project's own. This rules out editing a recording
 to fit a later change: a mapping in code is visible and tested; an edited trace is not evidence.
+
+## D20. Git may run only its own commands (2026-12-16)
+
+The git program's argument rules gain an allowed list: the subcommand must be one of git's own commands, by exact,
+case-sensitive name (a new rule key, `commands`). The list is git 2.45's built-in commands plus its scripted
+submodule, subtree, request-pull, mergetool and difftool, and the forms with no subcommand that print and exit
+(`--version`, `--exec-path`, `--help`). The deny rules still apply first.
+
+Why: deny rules name what may not run, and an alias names something else. Git never lets an alias take a built-in
+command's name, so anything outside the list is an alias or a `git-<name>` program git would look for, and is
+refused however the alias was defined, including one written straight into `.git/config`, which no command line
+shows. The match is case-sensitive because git's alias lookup is not: with `alias.status` set, `git Status` runs the
+alias (findings F30). `--attr-source` joins the options that take the next token, which also closes a gap in the deny
+rules.
+
+What it rules out: a git newer than 2.45 runs its new commands only once they are added here, and an alias the user
+relies on does not run under the agent. Claude's own git calls keep their own, narrower list on the claude -> git
+edge; git's restarts of itself (git -> git) are not checked again.

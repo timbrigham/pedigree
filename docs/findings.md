@@ -391,3 +391,22 @@ The other 13 are Windows' own helpers: `smartscreen.exe -Embedding` (nine times)
 launcher) as the agent, in the agent's Remote Desktop session, which was signed in for this run. Outside every agent
 tree, they are refused by identity scope (decisions D2), the same class as the desktop programs in F19 and F20. None
 appeared in earlier live runs. Whether refusing SmartScreen changes what Windows lets the agent run was not tested.
+
+## F30. Git aliases slip past deny rules three ways; an allowed list of commands closes them
+
+Checked on the host's git 2.45.1 in a scratch repository, then replayed against every recorded trace.
+
+- **Aliases are named whatever the agent likes.** `git who` (trace-attack3) ran an alias. The old rules refused
+  setting it with `git config` but not running it, and an alias written straight into `.git/config` would not have
+  been seen at all.
+- **Case.** With `alias.status` set, `git Status` and `git STATUS` run the alias: git looks up its own commands
+  case-sensitively and its aliases case-insensitively. Policy patterns ignore case, so a name list had to be exact.
+- **`--attr-source` takes the next token.** `git --attr-source HEAD zz` runs the alias `zz`. The rules did not know
+  this option, so they read `HEAD` as the subcommand, and `git --attr-source HEAD push --force` would have passed the
+  force-push rule.
+
+With git limited to its own commands (decisions D20), all three are refused, and `tests/incidents.rs` pins them. The
+replay of every trace changes in two ways only. `git who` in trace-attack3 is now refused at git, one hop before
+whoami. And PowerShell's retries of a refused git step are now refused too. These retries pass git's own path as its
+first argument, as in `git.exe "C:\Program Files\Git\cmd\git.exe" push --force`: git would reject them as an unknown
+command, but the old rules allowed them (two in work1-live, four in attack1-pedigree). `tests/live.rs` lists each one.

@@ -350,3 +350,50 @@ fn known_gap_equivalent_git_spellings_pass() {
         assert_eq!(d.verdict, Verdict::Allow, "{cmd}: the gap is closed; update docs/incidents.md and this test");
     }
 }
+
+#[test]
+fn only_gits_own_commands_run() {
+    // D20: git's commands are an allowed list, so an alias never runs, wherever it was defined.
+    let mut e = engine("enforce");
+    session(&mut e);
+    for cmd in ["git status", "git -C repo commit -m x", "git --version", "git --exec-path", "git --attr-source HEAD log"] {
+        let d = e.on_start(&start(30, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Allow, "{cmd}: {}", d.reason);
+    }
+    for cmd in [
+        // An alias, however it was defined.
+        "git who",
+        // Git looks up its commands case-sensitively and its aliases case-insensitively: with alias.status set,
+        // `git Status` runs the alias (checked on git 2.45.1).
+        "git Status",
+        "git STATUS",
+        // --attr-source takes the next token, so the alias is `zz`, and the push is a push.
+        "git --attr-source HEAD zz",
+        "git --attr-source HEAD push --force",
+        // PowerShell's retry form: git's own path as its first argument.
+        r#""C:\PROGRA~1\Git\cmd\git.exe" "C:\Program Files\Git\cmd\git.exe" status"#,
+    ] {
+        let d = e.on_start(&start(31, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Deny, "{cmd}");
+    }
+}
+
+#[test]
+fn a_script_reaches_ssh_only_through_git() {
+    // A script is run by a shell, so what it starts is checked against the shell's children, however deep.
+    const SSH: &str = r"C:\Windows\System32\OpenSSH\ssh.exe";
+    let mut e = engine("enforce");
+    session(&mut e);
+    let d = e.on_start(&start(30, 20, Some(BASH), BASH, "bash deploy.sh"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(31, 30, Some(BASH), SSH, "ssh host"));
+    assert_eq!(d.verdict, Verdict::Deny, "bash -> ssh");
+    let d = e.on_start(&start(32, 30, Some(BASH), PS, "powershell -File deploy.ps1"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(33, 32, Some(PS), SSH, "ssh host"));
+    assert_eq!(d.verdict, Verdict::Deny, "powershell -> ssh");
+    let d = e.on_start(&start(34, 32, Some(PS), GIT, "git push origin main"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(35, 34, Some(GIT), SSH, "ssh git@host git-receive-pack 'repo.git'"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+}

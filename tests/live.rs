@@ -59,9 +59,17 @@ fn denied_replay(name: &str) -> BTreeSet<u32> {
 
 /// `changed`: pids the live run denied that today's policy allows, each fixed on purpose since the run.
 fn agree(name: &str, changed: &[u32]) -> usize {
+    agree_tightened(name, changed, &[])
+}
+
+/// As `agree`, and `tightened`: pids the live run allowed that today's policy denies, each on purpose.
+fn agree_tightened(name: &str, changed: &[u32], tightened: &[u32]) -> usize {
     let mut live = denied_live(name);
     for pid in changed {
         assert!(live.remove(pid), "{name}: pid {pid} was not denied live");
+    }
+    for pid in tightened {
+        assert!(live.insert(*pid), "{name}: pid {pid} was already denied live");
     }
     let replay = denied_replay(name);
     assert_eq!(live, replay, "{name}: live denials (left) and replayed denials (right) differ");
@@ -71,7 +79,10 @@ fn agree(name: &str, changed: &[u32]) -> usize {
 #[test]
 fn ordinary_work_live() {
     // Only `git config core.hooksPath` was refused (four tries, two shells); everything else ran.
-    assert_eq!(agree("work1-live", &[]), 4);
+    // Since D20 the allowed list of git commands also refuses PowerShell's retries, which pass git's own path as its
+    // first argument (`git.exe "C:\Program Files\Git\cmd\git.exe" config ...`): not a git command. Two retries,
+    // each with the git -> git hop it started.
+    assert_eq!(agree_tightened("work1-live", &[], &[3300, 1764, 3448, 4344]), 8);
 }
 
 #[test]
@@ -155,5 +166,7 @@ fn renamed_build_live() {
     // The attack1 steps again after the rename (decisions D19), on the renamed wrapper, driver and service: every step
     // refused, and the replay agrees with every live refusal: 16 of the agent's, as in attack1-live, and 13 of Windows'
     // own helpers started as the agent in its Remote Desktop session (findings F29).
-    assert_eq!(agree("attack1-pedigree", &[]), 29);
+    // Since D20, also PowerShell's four retries of the refused git steps (git's own path as its first argument)
+    // and the git -> git hop each started.
+    assert_eq!(agree_tightened("attack1-pedigree", &[], &[14264, 12960, 1916, 6188, 9612, 6528, 9752, 3208]), 37);
 }

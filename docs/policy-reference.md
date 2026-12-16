@@ -59,6 +59,7 @@ is one character.
 | `any` | list of patterns | At least one pattern matches some token |
 | `first` | pattern | The first argument matches |
 | `subcommand` | pattern | The subcommand matches. `all` and `any` then look only from the subcommand on |
+| `commands` | list of names | The subcommand is exactly one of these: case-sensitive, no wildcards. `all` and `any` then look only from the subcommand on. Used to allow only git's own commands, which refuses aliases (D20) |
 | `until` | list of patterns | Only tokens before the first one matching any of these are examined |
 | `reason` | string | Shown when this rule denies |
 

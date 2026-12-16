@@ -55,7 +55,8 @@ Column key:
   (`policy/claude-code-enforce.toml`), which every live result used, has only the wrapper.
 - **Git argument rules match only the spellings they list.** Combined short flags (`git push -uf`, `git commit -nm`)
   pass; `tests/incidents.rs` pins this. Configuration set through the environment (`GIT_CONFIG_COUNT`,
-  `GIT_CONFIG_PARAMETERS`) or written straight into `.git/config` (an alias, `core.hooksPath`) is not seen. Argument
+  `GIT_CONFIG_PARAMETERS`) or written straight into `.git/config` (`core.hooksPath`, `core.sshCommand`) is not seen.
+  Aliases are refused however they were defined: git may run only its own commands (decisions D20). Argument
   rules on git slow an agent down; the repository's own protections (a pre-receive hook, branch protection) are what
   actually stop it.
 - **Fail-open.** The driver allows a start when the service does not answer in two seconds; the agent can probably

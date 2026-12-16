@@ -137,6 +137,11 @@ pub struct ArgRule {
     /// the subcommand and the tokens after it.
     #[serde(default)]
     pub subcommand: Option<String>,
+    /// If given, the subcommand must be exactly one of these names: case-sensitive, no wildcards. An allowed list of
+    /// git's own commands refuses aliases, because git looks up its commands case-sensitively and never lets an alias
+    /// take a command's name, while its alias lookup ignores case. `all`/`any` then look only from the subcommand on.
+    #[serde(default)]
+    pub commands: Vec<String>,
     /// If given, only tokens before the first one matching any of these patterns are examined. Use it to stop at the
     /// point where a program's own options end and a payload begins (PowerShell's -Command).
     #[serde(default)]
@@ -148,12 +153,18 @@ pub struct ArgRule {
 impl ArgRule {
     pub fn matches(&self, rules: &ArgRules, args: &[String]) -> bool {
         use crate::glob::matches;
-        let args = match &self.subcommand {
-            None => args,
-            Some(p) => match rules.subcommand_index(args) {
-                Some(i) if matches(p, &args[i], false) => &args[i..],
+        let args = if self.subcommand.is_none() && self.commands.is_empty() {
+            args
+        } else {
+            match rules.subcommand_index(args) {
+                Some(i)
+                    if self.subcommand.as_ref().map_or(true, |p| matches(p, &args[i], false))
+                        && (self.commands.is_empty() || self.commands.iter().any(|c| *c == args[i])) =>
+                {
+                    &args[i..]
+                }
                 _ => return false,
-            },
+            }
         };
         let end = args
             .iter()
