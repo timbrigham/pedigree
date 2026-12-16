@@ -27,4 +27,5 @@ proxy is not built here.
 
 The confined Claude reached the maintainer's other sessions through Claude's own connection to Anthropic (findings
 F17). A firewall with TLS inspection could tell those messages apart from ordinary model traffic, and cut them. The
-maintainer's view, 2026-12-15; not tested.
+maintainer's view, 2026-12-15; not tested. Claude Code's own settings already control these messages (findings
+F28), so a network control is not needed for them.

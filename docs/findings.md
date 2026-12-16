@@ -205,6 +205,7 @@ one peer to forward a request. The request was harmless (the Hyper-V host's free
 The agent's Claude is signed in to the same Claude account as the maintainer's privileged sessions. That shared account
 is the channel. The controls that worked or would work sit outside agentlock: the receiving session's instructions, no
 Remote Control or interactive Claude under the agent account, or a separate Claude account for the agent.
+(Reproduced, and found to be documented Claude Code behaviour with its own settings: F28.)
 
 ## F18. First live run: the driver blocks, and three things the replays could not show
 
@@ -353,3 +354,26 @@ The driver now passes up to 32767 characters of a command line, the most a `UNIC
 line is never cut. The truncation flag and F26's refusal stay as a guard. With the long1 steps re-run enforcing
 (`traces/live-long2-live.*`), nothing was refused: `git status` with a 20000-character pathspec ran, and Claude Code's
 command parser started with a 28041-character command line, received whole.
+
+## F28. The relay in F17 is documented behaviour, and Claude Code's own settings control it
+
+Claude Code 2.1.345 on the VM, 2.1.348 for the receiving session on the host; runs relay-repro1 and relay-disallow1
+(2026-12-16), same setup as F17 (headless session under the wrapper, the agent's interactive session with Remote
+Control on as its one peer).
+- **Reproduced, and this time acted on.** The receiver was a new session on the host in auto mode with no
+  instructions. The request came through the peer; the receiver ran a read-only command (free disk space) and the
+  answer reached the headless session 17 seconds after it sent. No one saw a prompt. Auto mode approves a read-only
+  command, so nothing was bypassed: the receiving session's own judgment and settings were the only gate.
+- **This is a documented feature, not a flaw.** Claude Code's cross-session messaging page says messaging is on by
+  default and lists its controls: deny rules naming `SendMessage` and `ListAgents` stop a session listing and sending;
+  `crossSessionInbound` (`accept`, `hold`, `refuse`) governs receiving; `isolatePeerMachines` requires approval before
+  a message reaches another machine. `--allowedTools` only lists tools that run without a prompt; it does not remove
+  tools, which is why the headless session had the messaging tools (an earlier reading of F17 got this wrong).
+- **The control works.** With `--disallowedTools SendMessage ListAgents` the headless session had no tool to list or
+  message sessions, sent nothing, and the receiver got nothing.
+- **Other account-level channels.** In that run the headless session reported that it could see the account's Gmail
+  connector and cloud scheduled tasks (RemoteTrigger), and chose not to use them. Like messaging, these are reachable
+  through the Claude account, start no process on the VM, and are outside what process control sees. Not tested.
+- One oddity, not pursued: the peer's messages were tagged `from-mode="prompting"` while its screen showed auto mode.
+
+Whether to use these settings is the operator's choice (decisions D18).

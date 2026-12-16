@@ -25,7 +25,9 @@ by one in `tests/live.rs`.
 - Equivalent spellings the argument rules do not list (`git push -uf`), git settings changed through the environment
   or config files, and Claude Code's permission checks turned off in its settings files.
 - Messages the agent's Claude sends to other Claude sessions signed in to the same Claude account, for example through
-  Remote Control. They start no process ([findings F17](docs/findings.md)).
+  Remote Control, and the account's connectors (email, cloud tasks). They start no process. Cross-session messaging is
+  a documented Claude Code feature with its own settings, which agentlock leaves to the operator
+  ([findings F17, F28](docs/findings.md); [decisions D18](docs/decisions.md)).
 - An agent account with administrator rights, or anything already running in the kernel.
 - Other Claude Code versions or other machines: the policy is fitted to recordings of one version on one VM.
 

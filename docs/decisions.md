@@ -168,3 +168,16 @@ refused first (certutil, F8, F19), the matrix says so and counts nothing for age
 step that agentlock would have missed, which then shows as "Defender refused" instead of a gap. Only certutil fell in
 that category (no other run recorded a Defender detection). certutil is not a declared program, so the engine would
 refuse it, but that has not been seen live. Measuring with Defender off is still the goal of D10.
+
+## D18. agentlock leaves cross-session messaging alone; the operator decides (2026-12-16)
+
+Cross-session messaging lets a confined Claude reach other sessions on the same Claude account, including sessions on
+other machines (findings F17, F28). It is documented Claude Code behaviour, with its own controls: deny rules for
+`SendMessage` and `ListAgents`, `crossSessionInbound` and `isolatePeerMachines`. The maintainer's view: it can be
+useful, for example a confined agent asking a supervising session for something, and operators need to know about
+it rather than have it removed.
+
+So the wrapper does not add these deny rules or settings, and agentlock does not claim to cover what travels over the
+Claude account. The documentation names the channel and the settings that close it. This rules out describing
+agentlock as confining the agent's reach to its own machine: it confines processes; the Claude account is a separate
+channel the operator configures. The same holds for account connectors such as Gmail and cloud scheduled tasks (F28).
