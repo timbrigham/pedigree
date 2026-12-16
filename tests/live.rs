@@ -2,19 +2,30 @@
 //! driver reported to traces/live-<name>.jsonl and logged each decision to traces/live-<name>.log. Replaying the live
 //! trace through the same policy must deny exactly the processes the service denied: live and replay agree.
 //!
-//! The policy is the draft in enforce mode with only the wrapper as a root, as run-on-vm.ps1 builds it. If the draft
-//! changes, these runs show what it decided then; re-run them on the VM to compare.
+//! The policy is policy/claude-code-enforce.toml: the draft in enforce mode with only the wrapper as a root. If the
+//! draft changes, these runs show what it decided then; re-run them on the VM to compare.
 
 use agentlock::{Engine, Event, Policy, Verdict};
 use std::collections::BTreeSet;
 
-fn enforce_policy() -> Policy {
-    let text = std::fs::read_to_string("policy/claude-code-draft.toml").unwrap();
-    let text = text.replace("mode = \"audit\"", "mode = \"enforce\"");
+/// The draft, enforcing, with only the real wrapper as a root: what the live runs used.
+fn enforce_text() -> String {
+    let text = std::fs::read_to_string("policy/claude-code-draft.toml").unwrap().replace("\r\n", "\n");
+    let text = text.replacen("mode = \"audit\"", "mode = \"enforce\"", 1);
     let start = text.find("wrapper = [").unwrap();
     let end = start + text[start..].find(']').unwrap() + 1;
-    let text = format!("{}wrapper = ['C:\\Program Files\\agentlock\\agentlock-run.exe']{}", &text[..start], &text[end..]);
-    Policy::from_toml(&text).unwrap()
+    format!("{}wrapper = ['C:\\Program Files\\agentlock\\agentlock-run.exe']{}", &text[..start], &text[end..])
+}
+
+fn enforce_policy() -> Policy {
+    Policy::from_toml(&enforce_text()).unwrap()
+}
+
+#[test]
+fn the_committed_enforce_policy_is_the_draft_enforcing() {
+    // policy/claude-code-enforce.toml is what run-on-vm.ps1 -Enforce installs. It must never drift from the draft.
+    let committed = std::fs::read_to_string("policy/claude-code-enforce.toml").unwrap().replace("\r\n", "\n");
+    assert!(committed == enforce_text(), "regenerate policy/claude-code-enforce.toml from the draft (docs/test-vm.md)");
 }
 
 /// Pids the service logged as DENY.

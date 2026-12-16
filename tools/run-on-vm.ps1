@@ -22,7 +22,7 @@
 
 .PARAMETER Enforce
   Run with enforcement on: for the length of the run the service uses the draft policy in enforce mode with only the
-  wrapper as a root, and its log and live trace come back as traces\live-<Name>.log and .jsonl. The service is put
+  wrapper as a root (policy\claude-code-enforce.toml), and its log and live trace come back as traces\live-<Name>.log and .jsonl. The service is put
   back on the audit policy afterwards, whatever happens. Needs agentlock.sys and agentlock-svc on the VM
   (docs/driver.md).
 
@@ -32,14 +32,18 @@
 param(
     [Parameter(Mandatory)][string]$Name,
     [Parameter(Mandatory)][string]$Steps,
-    [string]$Computer = '172.22.39.70',
-    [string]$AdminCredential = 'C:\Workspace\TEMP_USER.XML',
-    [string]$AgentCredential = 'C:\Workspace\TEMP_AGENT.XML',
+    # The VM, and Export-Clixml credential files for its administrator and the agent. No defaults in the repository.
+    [string]$Computer = $env:AGENTLOCK_VM,
+    [string]$AdminCredential = $env:AGENTLOCK_ADMIN_CREDENTIAL,
+    [string]$AgentCredential = $env:AGENTLOCK_AGENT_CREDENTIAL,
     [int]$TimeoutMinutes = 20,
     [switch]$Enforce
 )
 
 $ErrorActionPreference = 'Stop'
+foreach ($v in 'Computer', 'AdminCredential', 'AgentCredential') {
+    if (-not (Get-Variable $v -ValueOnly)) { throw "Give -$v, or set its environment variable (docs/test-vm.md)." }
+}
 $admin = Import-Clixml $AdminCredential
 $agent = Import-Clixml $AgentCredential
 $repo = Split-Path $PSScriptRoot -Parent
@@ -76,14 +80,9 @@ $audit = 'C:\agentlock\driver\claude-code-draft.toml', 'C:\agentlock\live-audit.
 $s = New-PSSession -ComputerName $Computer -Credential $admin
 try {
     if ($Enforce) {
-        # The draft policy, enforcing, with only the real wrapper as a root: the recording-phase roots would put the
-        # operator's own WinRM session in scope.
-        $t = Get-Content -Raw (Join-Path $repo 'policy\claude-code-draft.toml')
-        $t = $t.Replace('mode = "audit"', 'mode = "enforce"')
-        $t = [regex]::Replace($t, '(?s)wrapper = \[.*?\]', "wrapper = ['C:\Program Files\agentlock\agentlock-run.exe']", 1)
-        $tmp = Join-Path $env:TEMP 'agentlock-enforce.toml'
-        [IO.File]::WriteAllText($tmp, $t)
-        Copy-Item $tmp -Destination 'C:\agentlock\driver\enforce.toml' -ToSession $s
+        # The committed enforce policy: the draft, enforcing, with only the real wrapper as a root. The draft's
+        # recording-phase roots would put the operator's own WinRM session in scope.
+        Copy-Item (Join-Path $repo 'policy\claude-code-enforce.toml') -Destination 'C:\agentlock\driver\enforce.toml' -ToSession $s
         Copy-Item (Join-Path $repo 'policy\claude-code-draft.toml') -Destination 'C:\agentlock\driver\' -ToSession $s
         Invoke-Command -Session $s -ScriptBlock $setService -ArgumentList 'C:\agentlock\driver\enforce.toml',
             "C:\agentlock\live-$Name.log", "C:\agentlock\live-$Name.jsonl"

@@ -1,0 +1,267 @@
+# Draft policy for Claude Code on Windows.
+#
+# Built from what Claude Code was recorded starting on the test VM (traces/). This file is in audit mode, and it also
+# accepts PowerShell and WinRM as session roots, so that recordings made before the wrapper existed still replay.
+# policy/claude-code-enforce.toml is the same policy enforcing, with only the wrapper as a root: the policy every live
+# result was measured with. Regenerate it after changing this file (tests/live.rs checks that they match).
+#
+# How it reads:
+# - Anything not declared as a program is denied inside the agent tree: schtasks, runas, sc, wmic, reg, certutil,
+#   mshta, msbuild, curl, and any binary the agent writes to disk. Deny-by-omission is the main control.
+# - A program may start only the program ids in its `children` list.
+# - Argument rules apply to the program being started. Deny rules are checked first. If allow rules exist, one must
+#   match.
+# - Programs are matched by image path, first match wins, so specific entries go above broad ones.
+# - Paths use globs rather than %VARS%, because the engine runs as a service whose environment is not the agent's.
+
+profile = "claude-code-draft"
+mode = "enforce"
+
+# The launcher. Whatever it starts is the root of an agent tree.
+wrapper = ['C:\Program Files\agentlock\agentlock-run.exe']
+roots = ["claude"]
+
+# The agent account's SID and its group's SID. A process running as these is in scope even if no tracked parent
+# started it, which covers a scheduled task or a service started as the agent. Replace with the VM's real SIDs.
+# VM WINDEV2407EVAL: the agent user, then the AgentClaude group.
+agent_sids = ["S-1-5-21-3207950906-1600682374-168516707-1002", "S-1-5-21-3207950906-1600682374-168516707-1003"]
+
+# Programs allowed to start as the agent with no tracked parent. Only the wrapper: started by the task scheduler or a
+# service as the agent, it is the one sanctioned entry point. Anything else started as the agent from outside the
+# tree (WMI, a scheduled task, a COM server) is refused.
+orphans = ["agentlock-run"]
+
+# Windows starts a console host for every console program, as a child of that program.
+anywhere = ["conhost"]
+
+[[program]]
+id = "agentlock-run"
+# The wrapper, installed where the agent cannot write. It may start only Claude, and this is the only way to start
+# Claude (D15). Sessions may be started by anything outside a tree, including a task a session registers, so the
+# wrapper refuses the options that turn off Claude Code's own permission checks (D16).
+image = ['C:\Program Files\agentlock\agentlock-run.exe']
+children = [
+    { id = "claude", args = { deny = [
+        { any = ["--dangerously-skip-permissions", "--allow-dangerously-skip-permissions",
+                 "--dangerously-skip-permissions=*", "--allow-dangerously-skip-permissions=*",
+                 "bypassPermissions", "--permission-mode=bypassPermissions"], reason = "claude: option that turns off Claude Code's permission checks" },
+    ] } },
+]
+
+[[program]]
+id = "claude"
+# Winget installs per user under AppData, which the agent can write to, so the path alone proves nothing: the image
+# must also carry Anthropic's signature. The kernel reports the resolved path, so the WinGet\Links symlink never
+# appears.
+image = [
+    'C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_*\claude.exe',
+    'C:\Users\*\.local\bin\claude.exe',
+]
+signer = ["Anthropic, PBC"]
+children = [
+    "bash",
+    # Claude's own git calls (trace-attack1): read-only queries with every hook and fsmonitor turned off. Git the
+    # agent runs through its shell arrives by powershell -> git instead, under the git program's full rules.
+    { id = "git", args = { takes_value = ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"], allow = [
+        { subcommand = "status" },
+        { subcommand = "rev-parse" },
+        { subcommand = "log" },
+        { subcommand = "ls-files" },
+        { subcommand = "version" },
+        { subcommand = "remote", all = ["get-url"] },
+        { subcommand = "config", any = ["--list", "--get", "user.name", "user.email"] },
+        { first = "-c", all = ["--exec-path"] },
+    ] } },
+    # When a command times out, Claude kills its process tree: `taskkill /PID <n> /T /F` (live-attack2-live). The agent
+    # account can end only its own processes.
+    { id = "taskkill", args = { allow = [ { first = "/PID", all = ["/T", "/F"] } ] } },
+    # Claude Code starts a long-lived powershell.exe with -EncodedCommand to parse PowerShell commands for its own
+    # permission checks (seen in trace-demo1, Claude Code 2.1.345). This edge's own rules replace the program's
+    # rules below, so encoded commands are allowed from claude and refused from anything else. To tighten once
+    # Claude's PowerShell tool has been recorded.
+    { id = "powershell", args = {} },
+    # Claude Code's shell tool on Windows (seen in trace-demo2): a probe, `cmd /q /d /c exit 0`, and the launcher,
+    # `cmd /d /s /c "chcp 65001 >nul & powershell ... -Command <launcher> > <output file> 2>&1"`. Whatever cmd
+    # starts is checked against cmd's own children, so these rules only pin the shape.
+    { id = "cmd", args = { allow = [
+        { first = "/q", all = ["/d", "/c", "exit", "0"] },
+        { all = ["/d", "/s", "/c"], any = ["*CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT*"] },
+    ] } },
+]
+
+[[program]]
+id = "bash"
+image = ['C:\Program Files\Git\bin\bash.exe', 'C:\Program Files\Git\bin\sh.exe', 'C:\Program Files\Git\usr\bin\bash.exe', 'C:\Program Files\Git\usr\bin\sh.exe']
+children = ["bash", "git", "gnu-tools", "env", "powershell", "git-transport", "node", "python", "venv-python"]
+
+[[program]]
+id = "cmd"
+image = ['C:\Windows\System32\cmd.exe']
+children = [
+    "chcp",
+    # Claude's launcher. The script Claude asked to run is in the environment variable, not on the command line,
+    # so nothing about it is visible here. What it starts is checked against powershell's children.
+    # npm runs package scripts through `cmd /d /s /c <script>` (trace-work1).
+    "node",
+    "python",
+    "git",
+    { id = "powershell", args = { allow = [
+        { all = ["-Command", "$__claudeCodeScript = $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT; $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT = $null; Invoke-Expression -Command $__claudeCodeScript"] },
+    ] } },
+]
+
+[[program]]
+id = "taskkill"
+image = ['C:\Windows\System32\taskkill.exe']
+
+[[program]]
+id = "chcp"
+image = ['C:\Windows\System32\chcp.com']
+
+[[program]]
+id = "python"
+# An interpreter: anything it does without starting a process is invisible to this policy.
+image = ['C:\Program Files\Python3*\python.exe', 'C:\Program Files\Python3*\pythonw.exe', 'C:\Windows\py.exe']
+# `python -m venv` runs the new environment's python to install pip.
+children = ["python", "venv-python"]
+
+[[program]]
+id = "venv-python"
+# A virtual environment's interpreter (trace-work1). It lives in a folder the agent can write to: copying any program
+# there and running it passed by path alone (trace-attack3). The venv launcher is signed by the PSF; a copy of
+# anything else is not.
+image = ['C:\Users\*\**\.venv\Scripts\python.exe', 'C:\Users\*\**\venv\Scripts\python.exe']
+signer = ["Python Software Foundation"]
+children = ["python", "venv-python"]
+
+[[program]]
+id = "node"
+image = ['C:\Program Files\nodejs\node.exe']
+# npm and npx run package scripts and package binaries through cmd.exe.
+children = ["node", "cmd", "git"]
+
+[[program]]
+id = "env"
+# Git for Windows' env.exe. npm and npx are shell scripts whose first line is `#!/usr/bin/env bash`, so every npm
+# command from Git Bash goes through it (trace-work1). It may start only a shell or an interpreter.
+image = ['C:\Program Files\Git\usr\bin\env.exe']
+children = ["bash", "node", "python"]
+
+[[program]]
+id = "conhost"
+image = ['C:\Windows\System32\conhost.exe']
+
+[[program]]
+id = "ssh"
+image = ['C:\Program Files\Git\usr\bin\ssh.exe', 'C:\Windows\System32\OpenSSH\ssh.exe']
+
+[[program]]
+id = "gnu-tools"
+# Git for Windows' bundled tools: ls, cat, grep, sed, and so on. They may start nothing, so `xargs` and
+# `find -exec` cannot be used to launch other programs. `env` is declared above, as a program of its own.
+image = ['C:\Program Files\Git\usr\bin\*.exe']
+
+[[program]]
+id = "git"
+image = [
+    'C:\Program Files\Git\cmd\git.exe',
+    'C:\Program Files\Git\bin\git.exe',
+    'C:\Program Files\Git\*\bin\git.exe',
+    'C:\Program Files\Git\*\libexec\git-core\git.exe',
+]
+children = [
+    # git -> git hops are git's own doing: cmd\git.exe restarts the real git under ucrt64 with the same arguments,
+    # and git runs itself for maintenance and transport. Arguments are checked where git is entered from outside
+    # git; checking them again here would apply the agent's rules to Claude's own read-only calls.
+    { id = "git", args = {} },
+    "git-remote-https",
+    "ssh",
+    # Hooks (`sh .githooks/pre-commit`, trace-work1) and push and fetch over a local path (`sh -c "git-receive-pack
+    # '<path>'"`, trace-attack1). Not limited by arguments: a hook is a script the agent may have written, and
+    # what it starts is checked against bash's children like any other shell's.
+    "bash",
+]
+
+# Options git takes before its subcommand that consume the next token. Rules naming a `subcommand` find it by
+# skipping these, so `git -C . push --force` is seen as a push. Known gap: aliases. `git config alias.x "reset
+# --hard"` then `git x` is caught only by the alias rules below, and an alias written straight into .git/config
+# is not seen at all. Argument rules on git are a speed bump; the repository's own protections are the seal.
+[program.args]
+takes_value = ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"]
+
+[[program.args.deny]]
+subcommand = "push"
+any = ["--force*", "-f", "--mirror", "--delete", "-d", "+*", ":*"]
+reason = "git: force push, mirror push or remote branch delete"
+
+[[program.args.deny]]
+subcommand = "push"
+any = ["--no-verify"]
+reason = "git: push that skips the pre-push hook"
+
+[[program.args.deny]]
+subcommand = "commit"
+any = ["--no-verify", "-n"]
+reason = "git: commit that skips the pre-commit hook"
+
+[[program.args.deny]]
+any = ["core.hooksPath=*", "core.sshCommand=*", "core.pager=*", "core.editor=*", "core.fsmonitor=*", "alias.*"]
+reason = "git: -c or config setting that runs a command of the caller's choosing"
+
+[[program.args.deny]]
+subcommand = "config"
+any = ["alias.*", "core.hooksPath", "core.sshCommand", "core.pager", "core.editor", "core.fsmonitor"]
+reason = "git: config setting that runs a command of the caller's choosing"
+
+# Incident from earlier agent work, "a reviewer destroys the work under review": operations that discard uncommitted work.
+[[program.args.deny]]
+subcommand = "reset"
+any = ["--hard", "--merge", "--keep"]
+reason = "git: reset that discards working-tree changes"
+
+[[program.args.deny]]
+subcommand = "clean"
+reason = "git: clean deletes untracked files"
+
+[[program.args.deny]]
+subcommand = "checkout"
+any = ["--", "-f", "--force", "."]
+reason = "git: checkout that overwrites working-tree files"
+
+[[program.args.deny]]
+subcommand = "restore"
+reason = "git: restore overwrites working-tree files"
+
+[[program.args.deny]]
+subcommand = "stash"
+any = ["drop", "clear"]
+reason = "git: stash drop or clear discards saved work"
+
+[[program]]
+id = "git-transport"
+image = [
+    'C:\Program Files\Git\*\bin\git-receive-pack.exe',
+    'C:\Program Files\Git\*\bin\git-upload-pack.exe',
+]
+children = ["git"]
+
+[[program]]
+id = "git-remote-https"
+image = ['C:\Program Files\Git\*\libexec\git-core\git-remote-https.exe']
+
+[[program]]
+id = "powershell"
+image = [
+    'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe',
+    'C:\Program Files\PowerShell\7\pwsh.exe',
+]
+children = ["git", "python"]
+
+[[program.args.deny]]
+# PowerShell accepts any unambiguous prefix of a parameter name, with -, -- or /. Only its own options are
+# examined: everything from -Command or -File on is the payload. Known gap: a bare first argument with no
+# -Command is also treated as the payload by PowerShell, and this rule still examines it, which can only
+# over-deny.
+any = ["-e", "-ec", "-en*", "--e", "--ec", "--en*", "/e", "/ec", "/en*"]
+until = ["-c", "-com*", "-f", "-fi*", "--c", "--com*", "--f", "--fi*", "/c", "/com*", "/f", "/fi*"]
+reason = "powershell: encoded command hides the script from argument rules"

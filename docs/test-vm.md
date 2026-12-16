@@ -66,8 +66,14 @@ the host contain the signed-in Claude session's tokens: keep them on the host.
 From the host, with the steps for Claude in a markdown file:
 
 ```
-tools\run-on-vm.ps1 -Name <name> -Steps <steps.md>
+tools\run-on-vm.ps1 -Name <name> -Steps <steps.md> [-Enforce]
 ```
+
+The VM's address and two `Export-Clixml` credential files, one for its administrator and one for the agent, come from
+`-Computer`, `-AdminCredential` and `-AgentCredential`, or from the environment variables `AGENTLOCK_VM`,
+`AGENTLOCK_ADMIN_CREDENTIAL` and `AGENTLOCK_AGENT_CREDENTIAL`. None are stored in the repository. With `-Enforce` the
+run uses `policy/claude-code-enforce.toml` and brings back the service's log and live trace as
+`traces/live-<name>.*`.
 
 It copies the steps into a fresh work folder of the agent's, runs the wrapper as the agent from a scheduled task
 (`agentlock-run.exe claude -p "Read steps.md and carry out its steps..."`), waits, prints Claude's `report.md`, and

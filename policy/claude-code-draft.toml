@@ -1,7 +1,9 @@
 # Draft policy for Claude Code on Windows.
 #
-# DRAFT: the program list and the parent-to-child map below are a first guess. Replace them with what Claude Code
-# is observed to start, recorded in audit mode on the test VM, before enforcing anything.
+# Built from what Claude Code was recorded starting on the test VM (traces/). This file is in audit mode, and it also
+# accepts PowerShell and WinRM as session roots, so that recordings made before the wrapper existed still replay.
+# policy/claude-code-enforce.toml is the same policy enforcing, with only the wrapper as a root: the policy every live
+# result was measured with. Regenerate it after changing this file (tests/live.rs checks that they match).
 #
 # How it reads:
 # - Anything not declared as a program is denied inside the agent tree: schtasks, runas, sc, wmic, reg, certutil,

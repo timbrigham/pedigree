@@ -15,11 +15,14 @@
 #>
 param(
     [Parameter(Mandatory)][string[]]$Trace,
-    [string]$Computer = '172.22.39.70',
-    [string]$AdminCredential = 'C:\Workspace\TEMP_USER.XML'
+    [string]$Computer = $env:AGENTLOCK_VM,
+    [string]$AdminCredential = $env:AGENTLOCK_ADMIN_CREDENTIAL
 )
 
 $ErrorActionPreference = 'Stop'
+foreach ($v in 'Computer', 'AdminCredential') {
+    if (-not (Get-Variable $v -ValueOnly)) { throw "Give -$v, or set its environment variable (docs/test-vm.md)." }
+}
 $traces = foreach ($t in $Trace) {
     [pscustomobject]@{
         path   = (Resolve-Path $t).Path
