@@ -42,7 +42,7 @@ mod win {
         WTD_STATEACTION_VERIFY, WTD_UI_NONE,
     };
     use windows_sys::Win32::Security::{GetTokenInformation, TokenGroups, TokenUser, SID_AND_ATTRIBUTES, TOKEN_GROUPS, TOKEN_QUERY, TOKEN_USER};
-    use windows_sys::Win32::Storage::FileSystem::QueryDosDeviceW;
+    use windows_sys::Win32::Storage::FileSystem::{GetLongPathNameW, QueryDosDeviceW};
     use windows_sys::Win32::Storage::InstallableFileSystems::{
         FilterConnectCommunicationPort, FilterGetMessage, FilterReplyMessage, FILTER_MESSAGE_HEADER, FILTER_REPLY_HEADER,
     };
@@ -211,9 +211,31 @@ mod win {
             }
             Paths { devices }
         }
+        /// The DOS path with 8.3 short names expanded: the kernel reports the image as it was named, and PowerShell
+        /// retries a refused start under the short name (C:\PROGRA~1\...), which would never match a policy glob.
         fn dos(&self, nt: &str) -> String {
+            let path = self.dos_raw(nt);
+            if !path.contains('~') {
+                return path;
+            }
+            let mut buf = vec![0u16; 32768];
+            let n = unsafe { GetLongPathNameW(wide(&path).as_ptr(), buf.as_mut_ptr(), buf.len() as u32) };
+            if n == 0 || n as usize >= buf.len() {
+                return path;
+            }
+            String::from_utf16_lossy(&buf[..n as usize])
+        }
+
+        fn dos_raw(&self, nt: &str) -> String {
             if let Some(rest) = nt.strip_prefix(r"\??\") {
                 return rest.to_string();
+            }
+            // Some system processes (conhost) are started by an image path under \SystemRoot.
+            if let (Some(head), Some(rest)) = (nt.get(..11), nt.get(11..)) {
+                if head.eq_ignore_ascii_case(r"\SystemRoot") {
+                    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+                    return format!("{root}{rest}");
+                }
             }
             for (device, drive) in &self.devices {
                 if let Some(rest) = nt.strip_prefix(device.as_str()) {
@@ -302,7 +324,10 @@ mod win {
             let verdict = if d.verdict == Verdict::Deny { VERDICT_DENY } else { VERDICT_ALLOW };
 
             let reply = Reply { filter: FILTER_REPLY_HEADER { Status: 0, MessageId: msg.filter.MessageId }, verdict };
-            let hr = unsafe { FilterReplyMessage(port.0, &reply.filter, size_of::<Reply>() as u32) };
+            // Exactly the header plus the driver's reply: size_of::<Reply>() includes trailing padding (24 bytes, not
+            // 20), and a reply longer than the driver's buffer is refused, so the driver times out and allows.
+            let reply_size = (size_of::<FILTER_REPLY_HEADER>() + size_of::<u32>()) as u32;
+            let hr = unsafe { FilterReplyMessage(port.0, &reply.filter, reply_size) };
 
             if let Some(t) = trace.as_mut() {
                 let _ = writeln!(t, "{}", serde_json::to_string(&Event::Start(start.clone())).unwrap());
@@ -314,7 +339,7 @@ mod win {
                     _ => "AUDIT",
                 };
                 let spoofed = if h.parent_pid != h.creator_pid { format!(" (reported parent {})", h.parent_pid) } else { String::new() };
-                let late = if hr != 0 { " (reply failed: the driver had stopped waiting, so it was allowed)" } else { "" };
+                let late = if hr != 0 { format!(" (reply failed, HRESULT {hr:#010x}: the driver allowed it)") } else { String::new() };
                 let cmd: String = start.command_line.chars().take(160).collect();
                 println!("{v} pid {:>6}  {:<28} {cmd}{spoofed}{late}", start.pid, d.reason);
             }

@@ -29,8 +29,12 @@ function Test-TestSigning { (bcdedit /enum '{current}' | Select-String 'testsign
 switch ($Action) {
     'Install' {
         if (-not (Test-TestSigning)) { throw 'test signing is off: bcdedit /set testsigning on, reboot (Secure Boot must be off)' }
+        # .NET's store class, not Import-Certificate or certutil: on the VM, LocalMachine\TrustedPublisher did not exist
+        # yet, and both of those fail on a missing store. Opening it for writing creates it.
+        $cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$PSScriptRoot\agentlock-test.cer"
         foreach ($store in 'Root', 'TrustedPublisher') {
-            Import-Certificate -FilePath "$PSScriptRoot\agentlock-test.cer" -CertStoreLocation "Cert:\LocalMachine\$store" | Out-Null
+            $st = New-Object Security.Cryptography.X509Certificates.X509Store $store, 'LocalMachine'
+            $st.Open('ReadWrite'); $st.Add($cert); $st.Close()
         }
         Copy-Item "$PSScriptRoot\agentlock.sys" $sys -Force
         if (-not (Test-Path $key)) {

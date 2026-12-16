@@ -48,6 +48,13 @@ Taken on the host, in order:
 4. `defender-on`: Sysmon and the first recorded sessions; Defender still on. Taken before Defender is turned off
    (decisions D10).
 
+5. `driver-pre-load`: before test signing and the driver. Secure Boot was turned off on the host just after it.
+
+After `driver-pre-load`: test signing is on (`bcdedit /set testsigning on`), the "agentlock test signing" certificate
+is trusted machine-wide, agentlock.sys is installed as a minifilter (`tools/driver-install.ps1`), and agentlock-svc runs
+as SYSTEM from the scheduled task `agentlock-svc`, with the audit policy, logging to `C:\agentlock\live-audit.log` and
+tracing to `C:\agentlock\live.jsonl`. Stopping the service makes the driver allow everything.
+
 After `defender-on`, the wrapper was installed in `C:\Program Files\agentlock` and the agent was given the batch-logon
 right (the Wrapper step).
 

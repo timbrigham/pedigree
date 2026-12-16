@@ -3,9 +3,10 @@
 Confine an AI coding agent on Windows by deciding, at the operating system, which programs it may start, from which
 parent, and with which arguments.
 
-> **Status: research prototype.** The policy engine and the recording tools work. Nothing enforces yet: decisions
-> are made by replaying recorded process traces. The enforcing kernel driver is not written. Do not rely on any of
-> this to protect a machine.
+> **Status: research prototype.** The policy engine, the recording tools, and a first kernel driver work on a test
+> VM. The driver has blocked processes live in a short test; the results matrix still comes from replaying recorded
+> traces. The driver is test-signed, fails open, and has known gaps (docs/driver.md). Do not rely on any of this to
+> protect a machine.
 
 ## Why
 

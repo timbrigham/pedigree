@@ -1,7 +1,7 @@
 # The driver and the policy service
 
-**State: the driver builds and is test-signed on the host; it has not yet been loaded.** Nothing here has enforced
-anything.
+**State: loaded on the test VM and working.** In a short enforce-mode test it blocked the agent's `whoami` and `git`
+(findings F18). It normally runs with the audit policy, so it decides and logs but allows everything.
 
 ## How a process start is decided live
 

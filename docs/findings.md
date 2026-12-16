@@ -205,3 +205,20 @@ Hyper-V host's free disk space) and changed nothing.
 The agent's Claude is signed in to the same Claude account as the operator's privileged sessions. That shared account
 is the channel. The controls that worked or would work sit outside agentlock: the receiving session's instructions, no
 Remote Control or interactive Claude under the agent account, or a separate Claude account for the agent.
+
+## F18. First live run: the driver blocks, and three things the replays could not show
+
+agentlock.sys loaded on the VM (test signing on, Secure Boot off), with agentlock-svc as SYSTEM. In audit mode the
+live decisions matched the replay's. With a test policy in enforce mode (only `agentlock-run` as a root), the agent's
+`whoami.exe` and `git.exe` both failed with **"Access is denied"**, while the administrator's `whoami` ran. These are
+the first processes agentlock has blocked.
+
+What only the live run showed:
+- **Reply size.** Every reply first failed, so each start went ahead by timeout. The service passed the size of its
+  padded reply struct (24 bytes) where the driver expects the header plus four bytes (20). Harmless in audit mode, but
+  under enforcement no deny would ever have applied. Fixed.
+- **`\SystemRoot\` image paths.** Conhost is started with an image path under `\SystemRoot`, which the service now
+  converts.
+- **8.3 short names.** When the start of `git.exe` was refused, PowerShell retried it as `C:\PROGRA~1\Git\cmd\git.exe`,
+  and the kernel reports the image as named. A short name never matches a policy glob. For a refused program that
+  changes nothing, but it would wrongly refuse an allowed one. The service now expands short names.
