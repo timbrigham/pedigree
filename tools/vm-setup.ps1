@@ -16,11 +16,15 @@
 
 .PARAMETER AgentPassword
   Password for the agent account. Needed by the Accounts step.
+
+.PARAMETER WrapperPath
+  Path to agentlock-run.exe, built on the host with `cargo build --release`. Needed by the Wrapper step.
 #>
 param(
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon')]
-    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon'),
-    [securestring]$AgentPassword
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper')]
+    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper'),
+    [securestring]$AgentPassword,
+    [string]$WrapperPath = "$PSScriptRoot\agentlock-run.exe"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -141,6 +145,32 @@ function Invoke-Sysmon {
     } else {
         & $exe -accepteula -i "$Root\tools\sysmon-config.xml"
     }
+}
+
+function Invoke-Wrapper {
+    # The wrapper lives where only administrators can write, so the agent cannot replace it.
+    $dir = 'C:\Program Files\agentlock'
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    Copy-Item $WrapperPath "$dir\agentlock-run.exe" -Force
+    # Sessions are started as the agent by a scheduled task with a stored password (tools/run-on-vm.ps1): a batch
+    # logon, which needs this right. A WinRM network logon is refused by WMI and the task scheduler (findings F11).
+    $sid = (Get-LocalUser agent).SID.Value
+    $tmp = "$Root\secpol"
+    secedit /export /cfg "$tmp.inf" /areas USER_RIGHTS | Out-Null
+    $line = (Select-String "$tmp.inf" -Pattern '^SeBatchLogonRight').Line
+    if ($line -notmatch [regex]::Escape($sid) -and $line -notmatch '\bagent\b') {
+        @"
+[Unicode]
+Unicode=yes
+[Version]
+signature="`$CHICAGO`$"
+Revision=1
+[Privilege Rights]
+$line,*$sid
+"@ | Set-Content -Encoding Unicode "$tmp-new.inf"
+        secedit /configure /db "$tmp.sdb" /cfg "$tmp-new.inf" /areas USER_RIGHTS /quiet
+    }
+    Remove-Item "$tmp*" -ErrorAction SilentlyContinue
 }
 
 foreach ($s in $Step) {

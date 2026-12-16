@@ -75,3 +75,20 @@ In trace-attack1, Defender's command-line signatures refused one step (findings 
 product instead, such as CrowdStrike, and Defender then sits in passive mode. That product's rules are not ours to
 count on. agentlock must stop each incident by itself. The primary results column is measured with Defender's
 real-time protection off. Defender's own catches are recorded as a separate layer, never as a result of ours.
+
+## D11. The wrapper is the one entry point; a replay counts only what enforcement would have to stop (2026-12-15)
+
+- **The wrapper is the only orphan.** `orphans = ["agentlock-run"]`: a process started as the agent with no tracked
+  parent is refused unless it is the wrapper, installed where only administrators can write, and the wrapper may start
+  only Claude. WMI, the task scheduler, COM servers and services start their processes outside any tree, so identity
+  scope refuses them (trace-attack2b).
+- **Sessions on the VM run under the wrapper, from a scheduled task.** That is a batch logon, the way a real
+  deployment would start the agent, and unlike a WinRM network logon it can use WMI and the task scheduler (findings
+  F11), so the escape routes can be tried for real.
+- **Cascades are not denials.** A trace is recorded with nothing enforcing, so it holds processes that would never
+  have existed: the children of a refused start. The replay reports them separately. Each denial left is something
+  enforcement actually had to stop.
+
+This rules out entry points other than the wrapper, including the agent's own Remote Desktop and WinRM sessions once
+enforcing (findings F12).
+

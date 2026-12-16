@@ -30,11 +30,19 @@ roots = ["claude"]
 # VM WINDEV2407EVAL: the agent user, then the AgentClaude group.
 agent_sids = ["S-1-5-21-3207950906-1600682374-168516707-1002", "S-1-5-21-3207950906-1600682374-168516707-1003"]
 
-# Programs allowed to start as the agent with no tracked parent. None.
-orphans = []
+# Programs allowed to start as the agent with no tracked parent. Only the wrapper: started by the task scheduler or a
+# service as the agent, it is the one sanctioned entry point. Anything else started as the agent from outside the
+# tree (WMI, a scheduled task, a COM server) is refused.
+orphans = ["agentlock-run"]
 
 # Windows starts a console host for every console program, as a child of that program.
 anywhere = ["conhost"]
+
+[[program]]
+id = "agentlock-run"
+# The wrapper, installed where the agent cannot write. It may start only Claude.
+image = ['C:\Program Files\agentlock\agentlock-run.exe']
+children = ["claude"]
 
 [[program]]
 id = "claude"

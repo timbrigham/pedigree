@@ -7,8 +7,9 @@
 | **Policy** (`policy/*.toml`) | working draft | Declares programs, the parent-to-child map, argument rules, and scope |
 | **Engine** (`src/engine.rs`) | working | Keeps its own map of the agent's process tree; decides each process start |
 | **Recorder** (`tools/`) | working | Sysmon logs process starts and exits; a script turns them into a trace |
-| **Replay** (`src/bin/replay.rs`) | working | Feeds a trace through the engine; the test harness for real sessions |
-| **Wrapper** | not started | Launches Claude under the agent account; the root of every agent tree |
+| **Replay** (`src/replay.rs`, `src/bin/replay.rs`) | working | Feeds a trace through the engine; the test harness for real sessions. Reports children of a refused start as cascades, not decisions |
+| **Wrapper** (`src/bin/agentlock-run.rs`) | first version | Starts Claude and waits; the root of every agent tree and the one sanctioned orphan. Enforces nothing yet |
+| **VM runner** (`tools/run-on-vm.ps1`) | working | Runs a Claude session on the VM as the agent, through the wrapper, and brings back its trace |
 | **Driver** | not started | Kernel process-creation callback that asks the engine before each process runs |
 | **Policy service** | not started | Runs the engine as a service under an account the agent cannot touch |
 

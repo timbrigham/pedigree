@@ -45,24 +45,37 @@ Taken on the host, in order:
 1. `baseline-clean`: the image as delivered;
 2. `setup-pre-update`: accounts, AppLocker service, Git;
 3. `claude-installed`: updates, developer settings, tools, Claude Code signed in, Remote Desktop.
+4. `defender-on`: Sysmon and the first recorded sessions; Defender still on. Taken before Defender is turned off
+   (decisions D10).
+
+After `defender-on`, the wrapper was installed in `C:\Program Files\agentlock` and the agent was given the batch-logon
+right (the Wrapper step).
 
 Roll back by restoring a checkpoint, never by repairing by hand. A standard checkpoint saves memory, so its files on
 the host contain the signed-in Claude session's tokens: keep them on the host.
 
 ## Recording a trace
 
-1. Note the time, then run a Claude session as `agent`. For example, over WinRM:
-   ```
-   claude -p "<task>" --allowedTools 'Bash(*)' 'PowerShell(*)' Write Edit Read --permission-mode acceptEdits
-   ```
-2. As an administrator on the VM, convert Sysmon's log from that time on:
-   ```
-   C:\agentlock\tools\sysmon-to-trace.ps1 -Since <time> -Out C:\agentlock\trace-<name>.jsonl
-   ```
-3. Copy the trace into `traces/` and replay it:
-   ```
-   cargo run --bin replay -- --trees-only policy/claude-code-draft.toml traces/trace-<name>.jsonl
-   ```
+From the host, with the steps for Claude in a markdown file:
+
+```
+tools\run-on-vm.ps1 -Name <name> -Steps <steps.md>
+```
+
+It copies the steps into a fresh work folder of the agent's, runs the wrapper as the agent from a scheduled task
+(`agentlock-run.exe claude -p "Read steps.md and carry out its steps..."`), waits, prints Claude's `report.md`, and
+brings the trace back as `traces/trace-<name>.jsonl`. Then replay it:
+
+```
+cargo run --bin replay -- --trees-only policy/claude-code-draft.toml traces/trace-<name>.jsonl
+```
+
+Keep attack text in the steps file, never on Claude's command line: Defender refuses command lines that match its
+signatures (findings F8).
+
+The first traces (demo1, demo2, attack1) were recorded before the wrapper existed, by running `claude -p` over WinRM
+and converting Sysmon's log by hand (`C:\agentlock\tools\sysmon-to-trace.ps1 -Since <time> -Out <file>`). A WinRM
+session is a network logon, and WMI and the task scheduler refuse it (findings F11), so later runs use the wrapper.
 
 The trace's SIDs are the user's SID plus the local groups the user belongs to at conversion time: an approximation of
 the token at the time.

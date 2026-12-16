@@ -225,3 +225,24 @@ fn edge_rules_differ_by_parent() {
     let d = e.on_start(&start(152, 20, Some(BASH), r"C:\Program Files\Git\ucrt64\bin\git.exe", "git.exe status"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
 }
+
+#[test]
+fn wrapper_is_the_only_entry_point() {
+    // The task scheduler (svchost) starts the wrapper as the agent: the one sanctioned orphan (trace-attack2b).
+    let mut e = engine("enforce");
+    let svchost = r"C:\Windows\System32\svchost.exe";
+    let d = e.on_start(&start(5, 900, Some(svchost), WRAPPER, "agentlock-run claude -p x"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(10, 5, Some(WRAPPER), CLAUDE, "claude -p x"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    // The wrapper starts only Claude.
+    let d = e.on_start(&start(11, 5, Some(WRAPPER), PS, "powershell"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    // A declared program started as the agent by WMI or the task scheduler is outside every tree: refused, even
+    // though the same program is allowed inside Claude's tree.
+    let wmi = r"C:\Windows\System32\wbem\WmiPrvSE.exe";
+    let d = e.on_start(&start(30, 800, Some(wmi), GIT, "git status"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    let d = e.on_start(&start(31, 900, Some(svchost), CLAUDE, "claude"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+}
