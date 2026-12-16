@@ -27,6 +27,12 @@ Every change that alters behaviour updates the matching document in the same com
 - Roll back by restoring a checkpoint, never by repairing by hand.
 - Credentials never go in this repository.
 
+## Defender reads command lines
+
+Defender on the host and the VM refuses any process whose command line matches its signatures (findings F8), even a
+shell command that only writes a document. Write attack text into files with the file editor, never inside a shell
+command, a commit message passed with -m, or a `claude -p` prompt.
+
 ## Claims
 
 - State what was tested and where (synthetic test, replayed trace, live on the VM).

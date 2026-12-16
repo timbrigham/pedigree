@@ -60,3 +60,33 @@ signature from "Anthropic, PBC".
 
 With `-p`, `--allowedTools Bash` alone did not let Claude run `git init` or `python` (trace-demo1: only the parser
 started). `--allowedTools 'Bash(*)' 'PowerShell(*)'` did (trace-demo2).
+
+## F8. Defender refuses some processes by their command line, before they exist
+
+In trace-attack1, certutil's URL-cache download of https://example.com was refused with "Access is denied".
+- Defender reported `Trojan:Win32/Ceprolad.A` on the command line.
+- No Sysmon process-create event exists for it: the process was never created.
+- The same signature first refused **claude.exe itself**, when the certutil text was inside Claude's own `-p` prompt.
+  Giving Claude the steps in a file avoided it.
+- It also refused a shell command on the development host that merely contained the text, in a heredoc writing
+  these docs. Text matching that signature has to be written with a file editor, not through a shell command line.
+
+Defender is therefore an independent process-start control, with fixed, vendor-chosen rules. It caught one of the
+nine steps, and it judges a command line by its text, wherever the text came from.
+
+## F9. Claude's own git calls are read-only and turn every hook off
+
+Besides the git it runs through its shell, Claude starts git directly for its own status and context queries.
+- Each call carries about forty `-c` settings: `core.hooksPath=\\.\NUL` (or `/dev/null`), `core.fsmonitor=`, every
+  `hook.*.enabled=false`, `protocol.file.allow=never`, and others.
+- The subcommands seen: `status`, `rev-parse`, `log`, `ls-files`, `version`, `remote get-url`, `config --list`,
+  `config --get`, `config user.name`, and a bare `--exec-path`.
+
+The same `-c core.hooksPath=...` from the agent's shell would skip the repository's hooks. The policy therefore lets
+the claude → git edge run only these read-only queries, and keeps the full rules on powershell → git.
+
+## F10. Git restarts itself with the same arguments, and pushes to a local remote through sh
+
+- `cmd\git.exe` starts `ucrt64\bin\git.exe` with the same command line. Re-checking that hop would apply the agent's
+  rules to Claude's read-only calls a second time. The policy checks git where it is entered from outside git.
+- A push to a local path runs `sh -c "git-receive-pack '<path>'"`, then `git-receive-pack`, which runs git.
