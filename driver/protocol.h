@@ -12,10 +12,11 @@
 #define AGENTLOCK_VERDICT_ALLOW 0
 #define AGENTLOCK_VERDICT_DENY 1
 
-/* Characters. The command line is cut at this length and flagged; the image path is cut, which only makes it fail to
+/* Characters. A UNICODE_STRING holds at most 65534 bytes, so a command line is never longer than 32767 characters
+ * and is never cut; the truncation flag stays as a guard. The image path is cut at 1024, which only makes it fail to
  * match a program. */
 #define AGENTLOCK_MAX_IMAGE 1024
-#define AGENTLOCK_MAX_COMMAND_LINE 16384
+#define AGENTLOCK_MAX_COMMAND_LINE 32767
 
 /* Followed by ImageLength WCHARs of image path (an NT path, such as \??\C:\... or \Device\HarddiskVolume3\...), then
  * CommandLineLength WCHARs of command line. Neither is null-terminated. */

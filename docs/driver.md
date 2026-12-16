@@ -36,9 +36,8 @@ only administrators and SYSTEM. The driver filters no file operations.
   starts. That suits the audit phase. Enforcing needs fail-closed for processes in scope. **The agent can probably
   cause the timeout itself** by starting many processes at once, since one service thread answers every start on the
   machine (not tested). Until fail-closed exists, enforcement can be bypassed.
-- **Command lines over 16384 characters are cut.** The service refuses any start in scope whose command line was cut,
-  so nothing hides after the cut, but long harmless commands are refused too (F26). A 32767-character buffer, the
-  Windows limit, would end truncation.
+- **Command lines are passed whole,** up to 32767 characters, the Windows limit (F27). Should one ever arrive cut,
+  the service refuses it in scope (F26).
 - **One thread.** Every process start on the machine waits in line for the service.
 - **The signer is read after the callback.** A file swapped between the start and the read is a race. The kernel's
   cached signing level, or holding the image section, would close it.

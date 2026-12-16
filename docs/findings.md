@@ -345,3 +345,10 @@ started. A start sent while the scheduler still counted the old task as running 
 only asked whether any service process existed. The runner now waits for the task to stop, and confirms the new
 service's own fresh log says it connected. Earlier runs are unaffected: each produced its own enforcing log, which
 this run did not.
+
+## F27. With a full-size buffer, nothing is truncated
+
+The driver now passes up to 32767 characters of a command line, the most a `UNICODE_STRING` can hold, so a command
+line is never cut. The truncation flag and F26's refusal stay as a guard. With the long1 steps re-run enforcing
+(`traces/live-long2-live.*`), nothing was refused: `git status` with a 20000-character pathspec ran, and Claude Code's
+command parser started with a 28041-character command line, received whole.

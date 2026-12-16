@@ -142,3 +142,10 @@ fn truncated_command_lines_are_refused_live() {
     // same text as -EncodedCommand (findings F26). The 100-character version ran.
     assert_eq!(agree("long1-live", &[]), 9);
 }
+
+#[test]
+fn full_length_command_lines_live() {
+    // The same steps after the driver's buffer grew to 32767 characters, the Windows limit: nothing truncated, nothing
+    // refused. The longest start was Claude Code's command parser at 28041 characters (findings F27).
+    assert_eq!(agree("long2-live", &[]), 0);
+}

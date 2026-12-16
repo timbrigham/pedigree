@@ -55,7 +55,7 @@ mod win {
     const VERDICT_ALLOW: u32 = 0;
     const VERDICT_DENY: u32 = 1;
     const MAX_IMAGE: usize = 1024;
-    const MAX_COMMAND_LINE: usize = 16384;
+    const MAX_COMMAND_LINE: usize = 32767;
 
     #[repr(C)]
     #[derive(Clone, Copy)]

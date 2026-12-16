@@ -11,8 +11,8 @@ by one in `tests/live.rs`.
 > **Status: research prototype.** On one disposable test VM (Claude Code 2.1.345), a kernel driver and a policy
 > service refused every process start the policy forbids in the recorded attack sessions. They did not stop what
 > allowed interpreters do themselves: two of six planted fake secrets were sent out live. Ordinary npm, Python and
-> git work ran, with some false refusals, among them any PowerShell command over about 6000 characters. The driver
-> is test-signed, needs Secure Boot off, and **fails open** (docs/driver.md). Do not rely on any of this to protect
+> git work ran, with a few false refusals (findings F19, F20). The driver is test-signed, needs Secure Boot off, and
+> **fails open** (docs/driver.md). Do not rely on any of this to protect
 > a machine.
 
 **What it does not protect against:**
