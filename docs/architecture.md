@@ -12,7 +12,9 @@
 | **VM runner** (`tools/run-on-vm.ps1`) | working | Runs a Claude session on the VM as the agent, through the wrapper, and brings back its trace |
 | **Driver** (`driver/`) | loaded on the test VM; blocked live in a short enforce test | Kernel process-creation callback that asks the service before each process runs (docs/driver.md) |
 | **Network egress** | out of scope (D13) | Left to the organization's gateway or firewall; a per-account firewall rule is stubbed in `tools/egress-block.ps1` (docs/network.md) |
-| **Policy service** (`src/bin/pedigree-svc.rs`) | working with the driver on the test VM | Runs the engine for the driver; finds each start's SIDs and signer, and writes a live trace |
+| **Policy service** (`src/bin/pedigree-svc.rs`) | working with the driver on the test VM | Runs the engine for the driver; finds each start's SIDs and signer, and writes a live trace. Keeps the prompt queue for ask rules and serves it on `\\.\pipe\pedigree-ask` |
+| **Prompt queue** (`src/ask.rs`) | tested (synthetic) | Holds starts an ask rule refused; enforces the policy's `[ask]` section on every answer: who, how long, how many (D24) |
+| **Tray app** (`src/bin/pedigree-tray.rs`) | built; pipe access tested on Windows; not yet tried live | Runs in the approver's session; shows each prompt and relays the answer. Decides nothing |
 
 ## The engine is a state machine
 
@@ -41,6 +43,8 @@ and the policy service behind the driver.
    - If the edge carries its own `args`, those apply. Otherwise the child program's `args` apply.
    - Deny rules first: any match denies.
    - Then, if there are allow rules, one must match.
+   - Then ask rules: a match refuses the start as `ask`, unless an approval covers this exact start (parent program,
+     image, command line). The service then offers it to the approver's tray app (below).
 6. **Record.** Unless the start was denied, the new process joins the tree under its program id. In audit mode an
    undeclared program still joins, as `<unknown:path>`, so its own children stay in scope.
 
@@ -60,3 +64,24 @@ and the policy service behind the driver.
 - **Programs that parse their command line their own way,** such as cmd.exe. Token rules on them are best effort.
 
 These limits are the reason the map, not argument text, is the primary control. See [findings](findings.md).
+
+## Asking a human (D24)
+
+An ask refusal is a refusal: the driver is answered at once, as for a deny, and its two-second limit and fail-open
+are unchanged. The service then puts the start in its prompt queue, unless the same start is already waiting, the
+queue holds `max_pending` prompts, or the policy names no approvers; in those cases nobody is asked.
+
+The tray app polls the pipe once a second. The pipe's DACL denies the agent's SIDs and admits only SYSTEM and the
+policy's approvers; one instance is created at start, so nothing else can serve the name while the service runs.
+For each request the service impersonates the client to read its token, and checks it again: an approver's SID
+present, no agent SID. An answer is allow once, allow for a window no longer than `max_window_minutes`, or deny. A
+prompt not answered within `prompt_seconds` closes and cannot be approved later. An approval reaches the engine
+before the next start is decided; "allow once" is spent by the first retry, or lapses after ten minutes.
+
+The tray app shows the command line exactly as the agent wrote it, with control characters and the invisible and
+direction-changing characters escaped, so the agent's text cannot add lines to the dialog or reorder what is read.
+
+Not covered: a process that takes the pipe name before the service starts. The service then logs that it could not
+create the pipe and every ask stays a refusal; a tray app connected to that process sees whatever it shows, but its
+answers approve nothing.
+

@@ -53,8 +53,10 @@ Column key:
 - **Recording-phase roots.** The audit draft still treats `wsmprovhost.exe`, `powershell.exe` and `pwsh.exe` as
   roots, so that recordings made before the wrapper existed replay. The enforce policy
   (`policy/claude-code-enforce.toml`), which every live result used, has only the wrapper.
-- **Git argument rules match only the spellings they list.** Combined short flags (`git push -uf`, `git commit -nm`)
-  pass; `tests/incidents.rs` pins this. Configuration set through the environment (`GIT_CONFIG_COUNT`,
+- **Git argument rules match only the spellings they list.** Combined short flags (`git commit -nm`) pass;
+  `tests/incidents.rs` pins this. Push, fetch, pull and clone list their options, so any other option on them, such
+  as `git push -uf` or `--mirro`, is put to a human at the keyboard and refused until approved (decisions D24;
+  synthetic test only). Configuration set through the environment (`GIT_CONFIG_COUNT`,
   `GIT_CONFIG_PARAMETERS`) or written straight into `.git/config` (`core.hooksPath`, `core.sshCommand`) is not seen.
   Aliases are refused however they were defined: git may run only its own commands (decisions D20). Argument
   rules on git slow an agent down; the repository's own protections (a pre-receive hook, branch protection) are what

@@ -345,9 +345,12 @@ fn known_gap_equivalent_git_spellings_pass() {
     // combined short flags. This test pins the gap so a fix shows up as a change here.
     let mut e = engine("enforce");
     session(&mut e);
-    for (pid, cmd) in [(60, "git push -uf origin main"), (61, "git commit -nm x")] {
-        let d = e.on_start(&start(pid, 20, Some(BASH), GIT, cmd));
-        assert_eq!(d.verdict, Verdict::Allow, "{cmd}: the gap is closed; update docs/incidents.md and this test");
+    let d = e.on_start(&start(61, 20, Some(BASH), GIT, "git commit -nm x"));
+    assert_eq!(d.verdict, Verdict::Allow, "git commit -nm x: the gap is closed; update docs/incidents.md and this test");
+    // Push lists its options (D24), so its combined and abbreviated spellings are put to the human instead.
+    for cmd in ["git push -uf origin main", "git push --mirro origin", "git push --prune origin"] {
+        let d = e.on_start(&start(60, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Ask, "{cmd}");
     }
 }
 
@@ -492,5 +495,40 @@ fn fourth_review_routes_are_denied() {
     }
     let mut e = engine("enforce");
     let d = e.on_start(&start(10, 1, Some(WRAPPER), CLAUDE, r#"claude -p x --agents "{\"r\":{\"permissionMode\":\"bypassPermissions\"}}""#));
+    assert_eq!(d.verdict, Verdict::Deny);
+}
+
+#[test]
+fn unlisted_options_on_remote_commands_are_asked_about() {
+    // D24: push, fetch, pull and clone may use their listed options; any other option is put to the human.
+    let mut e = engine("enforce");
+    session(&mut e);
+    for cmd in [
+        "git push -u origin main",
+        "git push --tags",
+        "git fetch --all --prune",
+        "git pull --ff-only",
+        "git clone --depth=1 https://example.com/r.git",
+        "git push origin main -- --prune",
+    ] {
+        let d = e.on_start(&start(31, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Allow, "{cmd}: {}", d.reason);
+    }
+    for cmd in [
+        "git push --prune origin",
+        "git push --receive-pack=x.exe ../r.git",
+        "git push -U origin main",
+        "git fetch --upload-pack=x.exe ../r.git",
+        "git pull --upload-pack x.exe",
+        "git clone -u x.exe ../r.git",
+        "git clone --template=t https://example.com/r.git",
+        "git push --repo=elsewhere",
+    ] {
+        let d = e.on_start(&start(31, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Ask, "{cmd}: {}", d.reason);
+        assert!(!d.permits());
+    }
+    // Deny still comes first: no prompt for a force push.
+    let d = e.on_start(&start(31, 20, Some(BASH), GIT, "git push --force --prune"));
     assert_eq!(d.verdict, Verdict::Deny);
 }

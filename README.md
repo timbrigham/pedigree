@@ -57,11 +57,13 @@ flowchart TD
     E -- no --> R
     E -- yes --> A["Do its arguments pass<br/>the deny and allow rules?"]
     A -- no --> R
-    A -- yes --> OK([Allowed, and tracked as part of the tree])
+    A -- yes --> K["Does an ask rule match,<br/>with no approval covering it?"]
+    K -- yes --> H([Refused now, and put to the human:<br/>an approval lets the same command run when retried])
+    K -- no --> OK([Allowed, and tracked as part of the tree])
     classDef refused fill:#fde2e1,stroke:#c0392b,color:#7b1f17
     classDef allowed fill:#e3f4e8,stroke:#2e7d4f,color:#1b4d31
     classDef open fill:#fff4d6,stroke:#b7791f,color:#6b4a10
-    class R refused
+    class R,H refused
     class OK,X allowed
     class O open
 ```
@@ -74,6 +76,22 @@ each edge. Every session starts from a small launcher, `pedigree-run.exe`, insta
 the only program allowed to start Claude. A process counts as the agent's if its parent is in that tree, or if it runs
 as the agent's account, so a program started for the agent through WMI or the Task Scheduler is caught too (both
 tested live).
+
+### Allow, deny, and ask
+
+Allow rules say what is known to be fine and deny rules what is known to be bad; a third class, **ask**, covers the
+space between ([decisions D24](docs/decisions.md)). An ask rule refuses the command and puts it to the person at the
+keyboard, through `pedigree-tray.exe`, a notification-area app they run in their own Windows session. Its dialog shows
+the family line (`claude → bash → git`), the command line exactly as the agent wrote it, the signer and the rule that
+asked, and offers allow once, allow for a few minutes, or deny. An approval covers only that exact command from that
+parent, and the agent has to try it again. Who may approve, how long a prompt stays up, the longest approval and how
+many prompts may wait at once are set in the policy file, which only administrators can write, and the service
+enforces them, not the tray app. The pipe the tray app talks to refuses the agent's account. With no approver
+connected, an ask is simply a refusal.
+
+The shipped policy asks about any option push, fetch, pull and clone do not list, such as `push --prune`, which
+deletes remote branches, or `fetch --upload-pack=<program>`. The engine, the pipe's access rules and the policy are
+tested (synthetic tests, and the pipe on a real Windows machine); the tray dialog has not yet been tried live on the VM.
 
 ## One live run, as a tree
 
@@ -118,9 +136,11 @@ In this run no alias was actually defined: Claude Code itself refused to edit `.
 - **A policy fitted to its own tests.** The policy was written from recordings of Claude Code 2.1.345 on one VM, and
   the attack runs were recorded on the same VM. That every forbidden start in them was refused shows the driver
   enforces the policy, not that the policy is complete. Other versions or machines will need their own recordings.
-- **Spellings the argument rules do not list.** Known open, from the reviews (findings F34): abbreviated options
-  (`git reset --har`, `git push --mirro`), combined short flags (`git push -uf`), `git rm -rf .`, `git checkout :/`
-  and `checkout -B`, `git branch -M`, `git worktree remove --force`, `git push --prune`, and a push made forcing by
+- **Spellings the argument rules do not list.** Push, fetch, pull and clone list their options, so their other
+  spellings (`git push -uf`, `--mirro`, `--prune`) are put to a human instead (D24, synthetic tests). Known open,
+  from the reviews (findings F34): abbreviated options
+  (`git reset --har`), combined short flags (`git commit -nm`), `git rm -rf .`, `git checkout :/`
+  and `checkout -B`, `git branch -M`, `git worktree remove --force`, and a push made forcing by
   `-c remote.origin.push=+...` with no force flag on the line, and `git-receive-pack` started from a shell, which can
 update a local-path remote directly (F36). Also git settings changed through the environment or
   written into config files (`core.hooksPath`, `core.sshCommand`), and Claude Code's permission checks turned off in
@@ -173,7 +193,8 @@ cargo test                                   # engine, incident, replay and live
 cargo run --bin replay -- policy/claude-code-enforce.toml docs/testing/try-it.jsonl
 ```
 
-Each line of replay output is `ALLOW`, `DENY`, `AUDIT` (would deny, but the policy is in audit mode) or `CASCADE` (its
+Each line of replay output is `ALLOW`, `DENY`, `ASK` (refused until a human approves), `AUDIT` (would deny, but the
+policy is in audit mode), `AUDIT-ASK`, or `CASCADE` (its
 parent was refused, so it would never have run), then the process id, the edge or the reason, and the command line.
 The recordings in `traces/` replay the same way; the oldest were made before the launcher existed.
 
@@ -188,6 +209,7 @@ To record your own trace, see [docs/testing/](docs/testing/README.md). Building 
 | `src/bin/replay.rs` | Replays a recorded trace through a policy and prints each decision |
 | `src/bin/pedigree-svc.rs` | The policy service: answers the driver for every process start, with the same engine |
 | `src/bin/pedigree-run.rs` | The launcher every session starts from |
+| `src/bin/pedigree-tray.rs`, `src/ask.rs` | The approver's tray app, and the prompt queue the service keeps for it |
 | `driver/` | The kernel driver: a process-creation callback (`PsSetCreateProcessNotifyRoutineEx`) that asks the service and applies its answer; a file-system minifilter only for its communication port |
 | `policy/claude-code-draft.toml` | The policy for Claude Code on Windows, built from recordings, in audit mode |
 | `policy/claude-code-enforce.toml` | The same policy enforcing. Live runs used the version current at the time; `tests/live.rs` lists what has changed since |

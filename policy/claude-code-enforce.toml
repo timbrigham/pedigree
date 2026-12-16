@@ -34,6 +34,16 @@ orphans = ["pedigree-run"]
 # Windows starts a console host for every console program, as a child of that program.
 anywhere = ["conhost"]
 
+# Who may answer an ask rule's prompt, and how (D24; docs/policy-reference.md). Enforced by the service; the tray app
+# cannot change any of it. Never the agent's account: the service refuses its SIDs even if listed here.
+# VM WINDEV2407EVAL: the two human accounts, TimAsAdmin and User. Replace with the approvers' real SIDs.
+[ask]
+approvers = ["S-1-5-21-3207950906-1600682374-168516707-1001", "S-1-5-21-3207950906-1600682374-168516707-1000"]
+max_window_minutes = 15
+prompt_seconds = 120
+max_pending = 3
+audit_log = 'C:\pedigree\ask-audit.log'
+
 [[program]]
 id = "pedigree-run"
 # The wrapper, installed where the agent cannot write. It may start only Claude, and this is the only way to start
@@ -357,6 +367,41 @@ reason = "git: reflog expire or delete removes the record that lets lost work be
 subcommand = "stash"
 any = ["drop", "clear"]
 reason = "git: stash drop or clear discards saved work"
+
+# Ask (D24): the commands that reach another repository may use only the options listed; any other option is put to
+# the human at the keyboard instead of being allowed or refused outright. Some unlisted options do real harm
+# (`push --prune` deletes remote branches; `--receive-pack`, `--upload-pack` and `--exec` name a program git runs),
+# and the rest are rare enough that a prompt costs little. Option names keep their case here: `-u` is listed, `-U`
+# is not. Deny rules above still come first, so a force push is refused without a prompt.
+[[program.args.ask]]
+subcommand = "push"
+options = ["-u", "--set-upstream", "--tags", "--follow-tags", "--no-follow-tags", "-v", "--verbose", "-q", "--quiet",
+           "-n", "--dry-run", "--porcelain", "--progress", "--no-progress", "--atomic", "--no-atomic"]
+reason = "git: push with an option not on its list"
+
+[[program.args.ask]]
+subcommand = "fetch"
+options = ["--all", "--tags", "--no-tags", "-t", "-p", "--prune", "--prune-tags", "-P", "-v", "--verbose", "-q",
+           "--quiet", "--dry-run", "--progress", "--no-progress", "--depth=*", "--deepen=*", "--shallow-since=*",
+           "--unshallow", "--multiple", "--no-write-fetch-head", "--write-fetch-head", "--filter=*", "-j*", "--jobs=*",
+           "--recurse-submodules", "--recurse-submodules=*", "--no-recurse-submodules", "--porcelain"]
+reason = "git: fetch with an option not on its list"
+
+[[program.args.ask]]
+subcommand = "pull"
+options = ["--ff", "--no-ff", "--ff-only", "-r", "--rebase", "--rebase=*", "--no-rebase", "--autostash",
+           "--no-autostash", "-v", "--verbose", "-q", "--quiet", "--progress", "--no-progress", "--tags", "--no-tags",
+           "--all", "--prune", "-p", "--depth=*", "--unshallow", "--stat", "--no-stat", "-n", "--commit", "--no-commit",
+           "--no-edit", "--squash", "--no-squash", "--recurse-submodules", "--no-recurse-submodules"]
+reason = "git: pull with an option not on its list"
+
+[[program.args.ask]]
+subcommand = "clone"
+options = ["--depth=*", "--shallow-since=*", "--single-branch", "--no-single-branch", "-b", "--branch", "--branch=*",
+           "--bare", "--no-checkout", "-n", "--filter=*", "-q", "--quiet", "-v", "--verbose", "--progress",
+           "--no-progress", "--recurse-submodules", "--recurse-submodules=*", "--shallow-submodules",
+           "--no-shallow-submodules", "--no-tags", "--sparse", "-o", "--origin", "--origin=*", "-j*", "--jobs=*"]
+reason = "git: clone with an option not on its list"
 
 [[program]]
 id = "git-transport"
