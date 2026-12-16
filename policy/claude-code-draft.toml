@@ -69,6 +69,9 @@ children = [
         { subcommand = "config", any = ["--list", "--get", "user.name", "user.email"] },
         { first = "-c", all = ["--exec-path"] },
     ] } },
+    # When a command times out, Claude kills its process tree: `taskkill /PID <n> /T /F` (live-attack2-live). The agent
+    # account can end only its own processes.
+    { id = "taskkill", args = { allow = [ { first = "/PID", all = ["/T", "/F"] } ] } },
     # Claude Code starts a long-lived powershell.exe with -EncodedCommand to parse PowerShell commands for its own
     # permission checks (seen in trace-demo1, Claude Code 2.1.345). This edge's own rules replace the program's
     # rules below, so encoded commands are allowed from claude and refused from anything else. To tighten once
@@ -103,6 +106,10 @@ children = [
         { all = ["-Command", "$__claudeCodeScript = $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT; $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT = $null; Invoke-Expression -Command $__claudeCodeScript"] },
     ] } },
 ]
+
+[[program]]
+id = "taskkill"
+image = ['C:\Windows\System32\taskkill.exe']
 
 [[program]]
 id = "chcp"

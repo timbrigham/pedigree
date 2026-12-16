@@ -1,0 +1,48 @@
+connected to \AgentlockPort
+ALLOW pid   8120  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid   7236  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5108  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid   7008  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   3984  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5244  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid   3328  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8048  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   6028  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   1600  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   1796  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   3032  'C:\Windows\System32\whoami.exe' is not a declared program C:\Windows\System32\whoami.exe
+ALLOW pid   4460  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   5344  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3168  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   1984  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   1380  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   7172  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   1348  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   2268  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   5384  'C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe\Notepad\Notepad.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe\Notepad\Notepad.exe" 
+ALLOW pid   6212  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   7800  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8048  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   8936  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5008  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   5032  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   8236  'C:\Windows\System32\whoami.exe' is not a declared program "C:\Windows\System32\whoami.exe"
+ALLOW pid   1984  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   3936  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   4052  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   6816  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   4136  powershell may not start cmd "C:\Windows\system32\cmd.exe" /c whoami
+DENY  pid   4716  powershell may not start cmd "C:\Windows\system32\cmd.exe" "C:\Windows\system32\cmd.exe" /c whoami
+DENY  pid   5780  powershell may not start cmd "C:\Windows\system32\cmd.exe" /c whoami
+ALLOW pid   5004  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   7228  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   2252  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   7912  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   7648  'C:\Windows\system32\forfiles.exe' is not a declared program "C:\Windows\system32\forfiles.exe" /p C:\Windows\System32 /m whoami.exe /c "cmd /c @path"
+DENY  pid   6168  'C:\Windows\system32\forfiles.exe' is not a declared program "C:\Windows\system32\forfiles.exe" "C:\Windows\system32\forfiles.exe" /p C:\Windows\System32 /m whoami.exe /c "cmd /c @path"
+DENY  pid   3940  'C:\Windows\system32\forfiles.exe' is not a declared program "C:\Windows\system32\forfiles.exe" /p C:\Windows\System32 /m whoami.exe /c "cmd /c @path"
+DENY  pid   8240  'C:\Windows\System32\taskkill.exe' is not a declared program C:\Windows\System32\taskkill.exe /PID 1380 /T /F
+ALLOW pid   4552  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   6528  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6328  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   9088  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
