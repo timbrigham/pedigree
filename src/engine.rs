@@ -9,6 +9,7 @@ use crate::glob::matches;
 use crate::policy::{Mode, Policy};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 /// A process about to start, as the process-creation callback reports it.
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -50,6 +51,10 @@ pub enum Verdict {
     Deny,
     /// The policy would deny, but it is in audit mode.
     AuditDeny,
+    /// An `ask` rule matched and no approval covers it: refused now, and put to a human (D24).
+    Ask,
+    /// An `ask` rule matched, but the policy is in audit mode.
+    AuditAsk,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -66,18 +71,48 @@ pub struct Decision {
 impl Decision {
     /// Whether the launch goes ahead.
     pub fn permits(&self) -> bool {
-        self.verdict != Verdict::Deny
+        !matches!(self.verdict, Verdict::Deny | Verdict::Ask)
     }
+}
+
+/// What a human approves: this exact start, from this parent program. Nothing wider (D24).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AskKey {
+    pub parent: String,
+    pub image: String,
+    pub command_line: String,
+}
+
+impl AskKey {
+    pub fn new(s: &Start, parent: &str) -> Self {
+        AskKey { parent: parent.to_string(), image: s.image.to_lowercase(), command_line: s.command_line.clone() }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Approval {
+    key: AskKey,
+    /// `None`: allow once, used up by the first match. Otherwise good until then.
+    until: Option<Instant>,
 }
 
 #[derive(Debug, Clone)]
 struct Node {
     program: String,
+    ppid: u32,
+    command_line: String,
 }
 
 pub struct Engine {
     policy: Policy,
     tree: HashMap<u32, Node>,
+    approvals: Vec<Approval>,
+}
+
+enum Check {
+    Allow(String),
+    Ask(String),
+    Deny(String),
 }
 
 const WRAPPER: &str = "<wrapper>";
@@ -85,7 +120,7 @@ const UNTRACKED: &str = "<untracked>";
 
 impl Engine {
     pub fn new(policy: Policy) -> Self {
-        Engine { policy, tree: HashMap::new() }
+        Engine { policy, tree: HashMap::new(), approvals: Vec::new() }
     }
 
     pub fn policy(&self) -> &Policy {
@@ -104,6 +139,41 @@ impl Engine {
                 self.tree.remove(pid);
                 None
             }
+        }
+    }
+
+    /// Approve a start an `ask` rule matched: once (`window` is `None`), or the same start again until the window ends.
+    /// The service calls this only for an approver's answer; the window is capped by the policy's `[ask]` section.
+    pub fn approve(&mut self, key: AskKey, window: Option<Duration>) {
+        let until = window.map(|w| Instant::now() + w);
+        self.approvals.push(Approval { key, until });
+    }
+
+    /// The command lines from `pid` up through its tracked ancestors, nearest first: the family line a prompt shows.
+    pub fn lineage(&self, mut pid: u32) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        while let Some(n) = self.tree.get(&pid) {
+            out.push((n.program.clone(), n.command_line.clone()));
+            if out.len() > 64 || n.ppid == pid {
+                break;
+            }
+            pid = n.ppid;
+        }
+        out
+    }
+
+    /// Uses an approval for `key`, if one covers it now. A once approval is spent.
+    fn approved(&mut self, key: &AskKey) -> bool {
+        let now = Instant::now();
+        self.approvals.retain(|a| a.until.map_or(true, |u| u > now));
+        match self.approvals.iter().position(|a| &a.key == key) {
+            Some(i) => {
+                if self.approvals[i].until.is_none() {
+                    self.approvals.remove(i);
+                }
+                true
+            }
+            None => false,
         }
     }
 
@@ -160,28 +230,32 @@ impl Engine {
             .map(|p| p.id.clone());
 
         let result = match (&program, wrong_signer) {
-            (None, Some(why)) => Err(why),
+            (None, Some(why)) => Check::Deny(why),
             // Argument rules cannot be checked on part of a command line: a deny token after the cut would be unseen.
-            _ if s.truncated => Err(format!("command line too long to check ({} characters received)", s.command_line.chars().count())),
+            _ if s.truncated => Check::Deny(format!("command line too long to check ({} characters received)", s.command_line.chars().count())),
             _ => self.check(s, &parent, program.as_deref()),
         };
+        let audit = self.policy.mode == Mode::Audit;
         let (verdict, reason) = match result {
-            Ok(why) => (Verdict::Allow, why),
-            Err(why) if self.policy.mode == Mode::Audit => (Verdict::AuditDeny, why),
-            Err(why) => (Verdict::Deny, why),
+            Check::Allow(why) => (Verdict::Allow, why),
+            Check::Ask(why) if self.approved(&AskKey::new(s, &parent)) => (Verdict::Allow, format!("approved: {why}")),
+            Check::Ask(why) if audit => (Verdict::AuditAsk, why),
+            Check::Ask(why) => (Verdict::Ask, why),
+            Check::Deny(why) if audit => (Verdict::AuditDeny, why),
+            Check::Deny(why) => (Verdict::Deny, why),
         };
 
-        if verdict != Verdict::Deny {
+        if !matches!(verdict, Verdict::Deny | Verdict::Ask) {
             // Track it even when unmatched in audit mode, so its own children are seen as in scope.
             let id = program.clone().unwrap_or_else(|| format!("<unknown:{}>", s.image));
-            self.tree.insert(s.pid, Node { program: id });
+            self.tree.insert(s.pid, Node { program: id, ppid: s.ppid, command_line: s.command_line.clone() });
         }
         Decision { pid: s.pid, verdict, program, parent, reason }
     }
 
-    fn check(&self, s: &Start, parent: &str, program: Option<&str>) -> Result<String, String> {
+    fn check(&self, s: &Start, parent: &str, program: Option<&str>) -> Check {
         let Some(child) = program else {
-            return Err(format!("'{}' is not a declared program", s.image));
+            return Check::Deny(format!("'{}' is not a declared program", s.image));
         };
 
         // The edge: may this parent start this child? An exact entry wins over "*", so its argument rules apply.
@@ -208,7 +282,7 @@ impl Engine {
         let edge_args = match edge {
             Some(a) => a,
             None if anywhere && parent != UNTRACKED => None,
-            None => return Err(format!("{parent} may not start {child}")),
+            None => return Check::Deny(format!("{parent} may not start {child}")),
         };
 
         // The arguments: the edge's own rules if it has them, otherwise the program's.
@@ -216,11 +290,14 @@ impl Engine {
         let argv = cmdline::split(&s.command_line);
         let args = argv.get(1..).unwrap_or(&[]);
         if let Some(r) = rules.deny.iter().find(|r| r.matches(rules, args)) {
-            return Err(r.reason.clone().unwrap_or_else(|| format!("{child}: arguments match a deny rule")));
+            return Check::Deny(r.reason.clone().unwrap_or_else(|| format!("{child}: arguments match a deny rule")));
         }
         if !rules.allow.is_empty() && !rules.allow.iter().any(|r| r.matches(rules, args)) {
-            return Err(format!("{child}: arguments match no allow rule"));
+            return Check::Deny(format!("{child}: arguments match no allow rule"));
         }
-        Ok(format!("{parent} -> {child}"))
+        if let Some(r) = rules.ask.iter().find(|r| r.matches(rules, args)) {
+            return Check::Ask(r.reason.clone().unwrap_or_else(|| format!("{child}: arguments match an ask rule")));
+        }
+        Check::Allow(format!("{parent} -> {child}"))
     }
 }

@@ -15,6 +15,7 @@ A policy is a TOML file. Unknown keys are an error. Every key below is checked b
 | `orphans` | list of program ids | `[]` | Programs that may start in scope with no tracked parent. Empty means such starts are denied |
 | `anywhere` | list of program ids | `[]` | Programs any in-scope process may start (the console host) |
 | `program` | array of tables | `[]` | The programs; see below |
+| `ask` | table | see below | How a start an `ask` rule matched is put to a human (D24) |
 
 ## `[[program]]`
 
@@ -45,7 +46,8 @@ allowed a command line from one parent and refused it from another.
 | Key | Type | Meaning |
 |---|---|---|
 | `deny` | list of rules | Checked first. Any matching rule denies |
-| `allow` | list of rules | If non-empty, at least one must match |
+| `allow` | list of rules | If non-empty, at least one must match, or the start is denied |
+| `ask` | list of rules | Checked last. A matching rule refuses the start now and puts it to a human; once an approver allows it, the same start is allowed when tried again (D24) |
 | `takes_value` | list of strings | Options before the subcommand that consume the next token, such as git's `-C`. Used to find the subcommand |
 
 ## A rule
@@ -60,10 +62,24 @@ is one character.
 | `first` | pattern | The first argument matches |
 | `subcommand` | pattern | The subcommand matches. `all` and `any` then look only from the subcommand on |
 | `commands` | list of names | The subcommand is exactly one of these: case-sensitive, no wildcards. `all` and `any` then look only from the subcommand on. Used to allow only git's own commands, which refuses aliases (D20) |
+| `options` | list of patterns | The rule matches only if the command uses an option outside this list: a token starting with `-`, before a bare `--`, that matches none of these. Case is kept (`-d` is not `-D`). In an `ask` rule it asks about options nobody listed; in a `deny` rule it refuses them |
 | `until` | list of patterns | Only tokens before the first one matching any of these are examined |
 | `reason` | string | Shown when this rule denies |
 
 The command line is split by the Microsoft C runtime's rules. The program name (`argv[0]`) is not examined.
+
+## `[ask]`
+
+Who may approve a start an `ask` rule matched, and how. It lives in the policy file, which only administrators can
+write, and the service enforces it; the tray app that shows the prompt cannot change any of it (D24).
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `approvers` | list of SIDs | `[]` | Users or groups whose tray app may answer. Never the agent's account. Empty means no one can approve, so every ask is a refusal |
+| `max_window_minutes` | integer | `0` | Longest an approval may cover. `0` offers only "allow once" |
+| `prompt_seconds` | integer | `120` | How long a prompt stays open; when it lapses, the start stays refused |
+| `max_pending` | integer | `3` | Most prompts waiting at once. Beyond this a new ask is refused without a prompt |
+| `audit_log` | path | none | File the service appends every prompt and answer to |
 
 ## Paths
 

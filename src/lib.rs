@@ -9,6 +9,6 @@ pub mod glob;
 pub mod policy;
 pub mod replay;
 
-pub use engine::{Decision, Engine, Event, Start, Verdict};
+pub use engine::{AskKey, Decision, Engine, Event, Start, Verdict};
 pub use policy::Policy;
 pub use replay::{recorded_line, Outcome, Replay};

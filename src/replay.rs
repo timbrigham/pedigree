@@ -50,7 +50,7 @@ impl Replay {
             }
             Event::Start(s) => {
                 let d = self.engine.handle(ev)?;
-                if matches!(d.verdict, Verdict::Deny | Verdict::AuditDeny) {
+                if matches!(d.verdict, Verdict::Deny | Verdict::AuditDeny | Verdict::Ask | Verdict::AuditAsk) {
                     self.refused.insert(s.pid, d.parent == "<untracked>");
                 }
                 Some(Outcome::Decided(d))

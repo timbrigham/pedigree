@@ -18,6 +18,14 @@ pub fn matches(pattern: &str, text: &str, path: bool) -> bool {
     go(&p, &t, 0, 0, path, &mut memo)
 }
 
+/// Match a token against `pattern` with case kept: for option names, where `-d` and `-D` differ.
+pub fn matches_case(pattern: &str, text: &str) -> bool {
+    let p: Vec<char> = pattern.chars().collect();
+    let t: Vec<char> = text.chars().collect();
+    let mut memo = vec![vec![None; t.len() + 1]; p.len() + 1];
+    go(&p, &t, 0, 0, false, &mut memo)
+}
+
 fn go(p: &[char], t: &[char], i: usize, j: usize, path: bool, memo: &mut Vec<Vec<Option<bool>>>) -> bool {
     if let Some(r) = memo[i][j] {
         return r;
@@ -58,6 +66,8 @@ mod tests {
     fn tokens() {
         assert!(matches("--force*", "--force-with-lease", false));
         assert!(matches("-f", "-F", false));
+        assert!(!super::matches_case("-d", "-D"));
+        assert!(super::matches_case("--format=*", "--format=%H"));
         assert!(!matches("-f", "-fq", false));
     }
 }

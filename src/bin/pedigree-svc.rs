@@ -322,7 +322,7 @@ mod win {
                 truncated: h.command_line_truncated != 0,
             };
             let d = engine.on_start(&start);
-            let verdict = if d.verdict == Verdict::Deny { VERDICT_DENY } else { VERDICT_ALLOW };
+            let verdict = if d.permits() { VERDICT_ALLOW } else { VERDICT_DENY };
 
             let reply = Reply { filter: FILTER_REPLY_HEADER { Status: 0, MessageId: msg.filter.MessageId }, verdict };
             // Exactly the header plus the driver's reply: size_of::<Reply>() includes trailing padding (24 bytes, not
@@ -337,6 +337,7 @@ mod win {
                 let v = match d.verdict {
                     Verdict::Allow => "ALLOW",
                     Verdict::Deny => "DENY ",
+                    Verdict::Ask => "ASK  ",
                     _ => "AUDIT",
                 };
                 let spoofed = if h.parent_pid != h.creator_pid { format!(" (reported parent {})", h.parent_pid) } else { String::new() };

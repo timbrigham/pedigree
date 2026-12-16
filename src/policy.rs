@@ -37,6 +37,52 @@ pub struct Policy {
     pub anywhere: Vec<String>,
     #[serde(default, rename = "program")]
     pub programs: Vec<Program>,
+    /// How a start that an `ask` rule matched is put to a human (D24). Read by the service, not the engine.
+    #[serde(default)]
+    pub ask: AskSettings,
+}
+
+/// The `[ask]` section: who may approve a start an `ask` rule matched, and how. Set centrally, in the policy file,
+/// which only administrators can write; the tray app that shows the prompt cannot change any of it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AskSettings {
+    /// SIDs (user or group) whose tray app may answer. Empty means no one can approve, so every ask is a refusal.
+    #[serde(default)]
+    pub approvers: Vec<String>,
+    /// Longest window an approval may cover, in minutes. 0 means only "allow once" is offered.
+    #[serde(default)]
+    pub max_window_minutes: u32,
+    /// How long a prompt stays open, in seconds. When it lapses the start stays refused.
+    #[serde(default = "default_prompt_seconds")]
+    pub prompt_seconds: u32,
+    /// Most prompts waiting at once. Beyond this, a new ask is refused without a prompt, so the agent cannot bury
+    /// the human in prompts.
+    #[serde(default = "default_max_pending")]
+    pub max_pending: u32,
+    /// File the service appends every prompt and answer to.
+    #[serde(default)]
+    pub audit_log: Option<String>,
+}
+
+fn default_prompt_seconds() -> u32 {
+    120
+}
+
+fn default_max_pending() -> u32 {
+    3
+}
+
+impl Default for AskSettings {
+    fn default() -> Self {
+        AskSettings {
+            approvers: Vec::new(),
+            max_window_minutes: 0,
+            prompt_seconds: default_prompt_seconds(),
+            max_pending: default_max_pending(),
+            audit_log: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -93,6 +139,10 @@ pub struct ArgRules {
     /// Checked first. A matching rule denies the launch.
     #[serde(default)]
     pub deny: Vec<ArgRule>,
+    /// Checked after `deny`. A matching rule puts the launch to a human (D24): refused now, allowed when retried
+    /// after an approval.
+    #[serde(default)]
+    pub ask: Vec<ArgRule>,
     /// If any are given, the launch must match at least one.
     #[serde(default)]
     pub allow: Vec<ArgRule>,
@@ -142,6 +192,11 @@ pub struct ArgRule {
     /// take a command's name, while its alias lookup ignores case. `all`/`any` then look only from the subcommand on.
     #[serde(default)]
     pub commands: Vec<String>,
+    /// If given, the rule matches only when the command uses an option outside this list: a token starting with `-`
+    /// (before a bare `--`) that matches none of these patterns. Case is kept, since `-d` and `-D` differ. In an
+    /// `ask` rule it asks about any option nobody listed; in a `deny` rule it refuses one.
+    #[serde(default)]
+    pub options: Vec<String>,
     /// If given, only tokens before the first one matching any of these patterns are examined. Use it to stop at the
     /// point where a program's own options end and a payload begins (PowerShell's -Command).
     #[serde(default)]
@@ -172,9 +227,16 @@ impl ArgRule {
             .unwrap_or(args.len());
         let args = &args[..end];
         let has = |p: &String| args.iter().any(|a| matches(p, a, false));
+        let unlisted_option = || {
+            args.iter()
+                .take_while(|a| a.as_str() != "--")
+                .filter(|a| a.starts_with('-') && a.len() > 1)
+                .any(|a| !self.options.iter().any(|o| crate::glob::matches_case(o, a)))
+        };
         self.first.as_ref().map_or(true, |p| args.first().is_some_and(|a| matches(p, a, false)))
             && self.all.iter().all(has)
             && (self.any.is_empty() || self.any.iter().any(has))
+            && (self.options.is_empty() || unlisted_option())
     }
 }
 

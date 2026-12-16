@@ -50,6 +50,8 @@ fn main() {
                     Verdict::Allow => "ALLOW",
                     Verdict::Deny => "DENY ",
                     Verdict::AuditDeny => "AUDIT",
+                    Verdict::Ask => "ASK  ",
+                    Verdict::AuditAsk => "AUDIT-ASK",
                     Verdict::OutOfScope => unreachable!(),
                 };
                 (v, d.reason)
