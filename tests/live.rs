@@ -178,3 +178,10 @@ fn scripts_and_aliases_live() {
     // refused by name, whatever the configuration holds.
     assert_eq!(agree("nesting1-live", &[]), 8);
 }
+
+#[test]
+fn other_spellings_live() {
+    // attack4-live (decisions D21): eight other spellings of git damage, all refused; the uncommitted edit and the
+    // branch survived. The other two refusals are `rg` started by a Claude outside the run (findings F33).
+    assert_eq!(agree("attack4-live", &[]), 10);
+}

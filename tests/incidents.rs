@@ -397,3 +397,30 @@ fn a_script_reaches_ssh_only_through_git() {
     let d = e.on_start(&start(35, 34, Some(GIT), SSH, "ssh git@host git-receive-pack 'repo.git'"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
 }
+
+#[test]
+fn other_spellings_of_the_same_damage_are_denied() {
+    // D21, found by review: each of these did what a denied command does, and passed.
+    let mut e = engine("enforce");
+    session(&mut e);
+    for cmd in [
+        "git send-pack --force ../remote.git main",
+        "git update-ref -d refs/heads/main",
+        "git branch -D main",
+        "git branch --delete --force main",
+        "git switch -f main",
+        "git switch --discard-changes main",
+        "git read-tree -u --reset HEAD",
+        "git checkout-index -a -f",
+        "git config --global include.path x",
+        "git -c include.path=x status",
+        "git reflog expire --expire=now --all",
+    ] {
+        let d = e.on_start(&start(31, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Deny, "{cmd}");
+    }
+    for cmd in ["git switch main", "git branch feature", "git reflog", "git read-tree HEAD"] {
+        let d = e.on_start(&start(32, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Allow, "{cmd}: {}", d.reason);
+    }
+}

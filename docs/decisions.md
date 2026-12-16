@@ -214,3 +214,17 @@ rules.
 What it rules out: a git newer than 2.45 runs its new commands only once they are added here, and an alias the user
 relies on does not run under the agent. Claude's own git calls keep their own, narrower list on the claude -> git
 edge; git's restarts of itself (git -> git) are not checked again.
+
+## D21. Deny the other spellings of the same damage (2026-12-16)
+
+A review of the README found git commands that do what a refused command does and passed (findings F32). The git rules
+now also refuse `send-pack` and `update-ref` outright (push's plumbing, and a direct write to a branch; ordinary work
+uses neither), `switch -f` and `--discard-changes`, `read-tree -u` or `--reset`, `checkout-index -f`, branch deletes
+and forced resets, `reflog expire` and `delete`, and `include.path` and `includeIf` in `git config` and `-c`.
+
+Why: the deny rules name commands, and damage has more names than one. This closes the spellings found, not the class:
+the rules still list forms, and a form nobody has listed passes. The repository's own protections (a pre-receive
+hook, branch protection) remain what actually stops a destructive push.
+
+What it costs: patterns ignore case, so the safe `git branch -d`, which deletes only a merged branch, is refused with
+`-D`.

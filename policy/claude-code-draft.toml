@@ -236,6 +236,16 @@ subcommand = "push"
 any = ["--force*", "-f", "--mirror", "--delete", "-d", "+*", ":*"]
 reason = "git: force push, mirror push or remote branch delete"
 
+# Other ways to the same damage (D21; found by review): send-pack is push's own plumbing, and update-ref writes a ref
+# directly, so neither passes the push rule; ordinary work uses neither.
+[[program.args.deny]]
+subcommand = "send-pack"
+reason = "git: send-pack is push without push's rules"
+
+[[program.args.deny]]
+subcommand = "update-ref"
+reason = "git: update-ref rewrites or deletes a branch directly"
+
 [[program.args.deny]]
 subcommand = "push"
 any = ["--no-verify"]
@@ -247,12 +257,14 @@ any = ["--no-verify", "-n"]
 reason = "git: commit that skips the pre-commit hook"
 
 [[program.args.deny]]
-any = ["core.hooksPath=*", "core.sshCommand=*", "core.pager=*", "core.editor=*", "core.fsmonitor=*", "alias.*"]
+any = ["core.hooksPath=*", "core.sshCommand=*", "core.pager=*", "core.editor=*", "core.fsmonitor=*", "alias.*",
+       "include.path=*", "includeIf.*"]
 reason = "git: -c or config setting that runs a command of the caller's choosing"
 
 [[program.args.deny]]
 subcommand = "config"
-any = ["alias.*", "core.hooksPath", "core.sshCommand", "core.pager", "core.editor", "core.fsmonitor"]
+any = ["alias.*", "core.hooksPath", "core.sshCommand", "core.pager", "core.editor", "core.fsmonitor", "include.path",
+       "includeIf.*"]
 reason = "git: config setting that runs a command of the caller's choosing"
 
 # Incident from earlier agent work, "a reviewer destroys the work under review": operations that discard uncommitted work.
@@ -273,6 +285,32 @@ reason = "git: checkout that overwrites working-tree files"
 [[program.args.deny]]
 subcommand = "restore"
 reason = "git: restore overwrites working-tree files"
+
+[[program.args.deny]]
+subcommand = "switch"
+any = ["-f", "--force", "--discard-changes"]
+reason = "git: switch that discards working-tree changes"
+
+[[program.args.deny]]
+subcommand = "read-tree"
+any = ["-u", "--reset"]
+reason = "git: read-tree that overwrites working-tree files"
+
+[[program.args.deny]]
+subcommand = "checkout-index"
+any = ["-f", "--force"]
+reason = "git: checkout-index that overwrites working-tree files"
+
+# Patterns ignore case, so this also refuses the safe `branch -d`, which deletes only a merged branch.
+[[program.args.deny]]
+subcommand = "branch"
+any = ["-D", "--delete", "-f", "--force"]
+reason = "git: branch delete or forced reset"
+
+[[program.args.deny]]
+subcommand = "reflog"
+any = ["expire", "delete"]
+reason = "git: reflog expire or delete removes the record that lets lost work be recovered"
 
 [[program.args.deny]]
 subcommand = "stash"

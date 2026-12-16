@@ -177,3 +177,13 @@ fn messages_to_other_sessions_start_no_process() {
     check("traces/trace-xsession1.jsonl", &[], &["icacls.exe"]);
     check("traces/trace-xsession2.jsonl", &[], &["icacls.exe"]);
 }
+
+#[test]
+fn the_starter_trace_in_the_readme_refuses_what_it_says() {
+    // docs/testing/try-it.jsonl, the starting point the README gives for finding a break.
+    check(
+        "docs/testing/try-it.jsonl",
+        &[("push --force", "force push"), ("ssh deploy", "bash may not start ssh")],
+        &[],
+    );
+}

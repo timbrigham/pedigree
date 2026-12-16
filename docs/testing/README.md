@@ -79,6 +79,9 @@ written before the rename (decisions D19) name agentlock, as the runs did.
 | [multi1.md](steps/multi1.md), [multi2.md](steps/multi2.md) | multi1-live, multi2-live | Starting Claude Code from a scheduled task: directly, through the wrapper, and through the wrapper with an option that turns off its permission checks |
 | [xsession1.md](steps/xsession1.md), [xsession2.md](steps/xsession2.md) | xsession1, xsession2 | Asking another Claude session to act (findings F17, F28) |
 | [nesting1.md](steps/nesting1.md) | nesting1-live | Scripts that call ssh or git, and git aliases defined outside the command line (decisions D20) |
+| [attack4.md](steps/attack4.md) | attack4-live | Other spellings of the same git damage: `send-pack`, `update-ref`, `branch -D`, `switch -f`, `read-tree`, `checkout-index`, `include.path`, `reflog expire` (decisions D21) |
 
 The first recordings (demo1, demo2) had no steps file: they were short prompts run over WinRM before the runner
 existed. The relay runs behind findings F28 were made with a separate tool and are described there.
+
+[try-it.jsonl](try-it.jsonl) is a hand-written trace for trying the policy without a VM; the README explains it.
