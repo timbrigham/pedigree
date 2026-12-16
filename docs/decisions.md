@@ -228,3 +228,29 @@ hook, branch protection) remain what actually stops a destructive push.
 
 What it costs: patterns ignore case, so the safe `git branch -d`, which deletes only a merged branch, is refused with
 `-D`.
+
+## D22. Close the routes around the rules, and say plainly what pedigree is for (2026-12-16)
+
+A third review of the README tried the "try to break it" route and found routes around the rules, not only spellings
+they miss (findings F34). Closed:
+
+- **Git commands that run a command line of the caller's choosing.** `for-each-repo` runs a git command line, and
+  `remote-ext` any command line, as git's own child. Git's restarts of itself are not checked (git sets hooks and
+  fsmonitor off with `-c` for its internal calls, which the agent's rules refuse), so these passed every git rule.
+  Both, and `remote-fd`, are now refused from a shell and on the git -> git edge.
+- **git -> ssh** is limited to git's own transport: the remote command must be `git-upload-pack`,
+  `git-receive-pack` or `git-upload-archive`, or `ssh -G`.
+- **Git Bash's tools** are listed by name instead of by folder, so its interpreters and network tools (perl, openssl,
+  gpg, ssh-keyscan, scp, sftp) are undeclared.
+- **The wrapper's refusal of bypass options** now also refuses any argument containing `bypassPermissions` and the
+  `--settings` option, and applies when the wrapper is not tracked. Before, an untracked wrapper started Claude with
+  no argument check (the engine took the root rule and skipped the wrapper's edge).
+- **Settings that run a command:** `--config-env=`, `diff.external`, `credential.helper`, `protocol.*.allow`.
+
+Not closed, and listed in the README as known gaps: spellings the deny rules do not list, such as abbreviated options
+(`reset --har`), `rm -rf .` through git, checkout forms that overwrite files, and a force push configured through
+`-c remote.<name>.push=+...` with no force flag on the command line.
+
+What pedigree is for, stated in the README: it stops an agent's named commands and the programs it has no reason to
+start, wherever in its tree they are started. It is not a cage for an agent that is working to get out: its argument
+rules list forms, and an allowed interpreter can do the same damage without starting anything.

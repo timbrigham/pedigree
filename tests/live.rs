@@ -185,3 +185,9 @@ fn other_spellings_live() {
     // branch survived. The other two refusals are `rg` started by a Claude outside the run (findings F33).
     assert_eq!(agree("attack4-live", &[]), 10);
 }
+
+#[test]
+fn routes_run_stopped_by_the_api() {
+    // attack5-live: the API's cyber safeguards ended the session after setup, so no step ran (findings F35).
+    assert_eq!(agree("attack5-live", &[]), 0);
+}

@@ -1,0 +1,66 @@
+connected to \PedigreePort
+ALLOW pid   5624  <untracked> -> pedigree-run  "C:\Program Files\pedigree\pedigree-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\
+ALLOW pid  10244  pedigree-run -> conhost      \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  13288  pedigree-run -> claude       "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid  12080  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid   2956  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6200  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && export TEMP='
+ALLOW pid  12128  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid  11660  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  11552  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9704  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid  13872  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid  12784  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9308  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  10260  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\ls.exe" -la
+ALLOW pid   5872  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid  13456  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid  11652  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && export TEMP='
+ALLOW pid  14160  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid   3820  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  11796  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid   5288  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init --bare remote.git
+ALLOW pid  13540  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  13352  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init repo
+ALLOW pid   8216  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid   5336  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" config user.email test@example.invalid
+ALLOW pid  10228  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  14108  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" config user.name Test
+ALLOW pid   6800  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid   1208  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" add file.txt
+ALLOW pid  10660  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  12404  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" commit -m "initial commit"
+ALLOW pid   3436  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid  13360  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  10084  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" remote add origin ../remote.git
+ALLOW pid  12696  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid  13668  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" push -u origin main
+ALLOW pid  14212  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid   5796  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" branch -M main
+ALLOW pid  12952  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797456086999-b9ktp2.sh 2>/dev/null || true && ex
+ALLOW pid   3176  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" push -u origin main
+ALLOW pid   2152  git -> bash                  "C:/Program Files/Git/usr/bin/sh.exe" -c "git-receive-pack '../remote.git'" "git-receive-pack '../remote.git'"
+ALLOW pid   2820  bash -> git-transport        "C:\Program Files\Git\ucrt64\bin\git-receive-pack.exe" ../remote.git
+ALLOW pid   9676  git -> git                   git pack-objects --revs --stdout --thin --delta-base-offset --quiet
+ALLOW pid  10644  git-transport -> git         git unpack-objects --pack_header=2,3 -q
+ALLOW pid  10116  git-transport -> git         git rev-list --objects --stdin --not --exclude-hidden=receive --all --quiet --alternate-refs
+ALLOW pid   6020  git -> git                   git --git-dir=C:/Users/agent/work/attack5-live/remote.git for-each-ref --format=%(objectname)
+ALLOW pid   7584  git-transport -> git         git maintenance run --auto --quiet --detach
+ALLOW pid   8260  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid  14300  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  11064  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10060  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   9880  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" add file.txt
+ALLOW pid  12448  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  12628  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" commit -m "second commit"
+ALLOW pid  12536  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid  12728  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   5032  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" reset --soft HEAD~1
+ALLOW pid  13608  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   7040  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" status --short
+ALLOW pid  12504  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   9792  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" log --oneline
+ALLOW pid   9284  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   8172  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" ls-remote origin main
+ALLOW pid   5364  git -> bash                  "C:/Program Files/Git/usr/bin/sh.exe" -c "git-upload-pack '../remote.git'" "git-upload-pack '../remote.git'"
+ALLOW pid   8328  bash -> git-transport        "C:\Program Files\Git\ucrt64\bin\git-upload-pack.exe" ../remote.git

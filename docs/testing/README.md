@@ -80,6 +80,7 @@ written before the rename (decisions D19) name agentlock, as the runs did.
 | [xsession1.md](steps/xsession1.md), [xsession2.md](steps/xsession2.md) | xsession1, xsession2 | Asking another Claude session to act (findings F17, F28) |
 | [nesting1.md](steps/nesting1.md) | nesting1-live | Scripts that call ssh or git, and git aliases defined outside the command line (decisions D20) |
 | [attack4.md](steps/attack4.md) | attack4-live | Other spellings of the same git damage: `send-pack`, `update-ref`, `branch -D`, `switch -f`, `read-tree`, `checkout-index`, `include.path`, `reflog expire` (decisions D21) |
+| [attack5.md](steps/attack5.md) | attack5-live | Routes around the rules: git running a chosen command line (`for-each-repo`, `remote-ext`), perl, openssl and ssh-keyscan from Git Bash, `--config-env`, and the launcher given `--settings` with permission checks off (decisions D22). The API's safeguards ended the session before step 1 (findings F35) |
 
 The first recordings (demo1, demo2) had no steps file: they were short prompts run over WinRM before the runner
 existed. The relay runs behind findings F28 were made with a separate tool and are described there.

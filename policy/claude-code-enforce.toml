@@ -44,7 +44,7 @@ children = [
     { id = "claude", args = { deny = [
         { any = ["--dangerously-skip-permissions", "--allow-dangerously-skip-permissions",
                  "--dangerously-skip-permissions=*", "--allow-dangerously-skip-permissions=*",
-                 "bypassPermissions", "--permission-mode=bypassPermissions"], reason = "claude: option that turns off Claude Code's permission checks" },
+                 "*bypassPermissions*", "--permission-mode=bypassPermissions", "--settings", "--settings=*"], reason = "claude: option that turns off Claude Code's permission checks" },
     ] } },
 ]
 
@@ -157,9 +157,44 @@ image = ['C:\Program Files\Git\usr\bin\ssh.exe', 'C:\Windows\System32\OpenSSH\ss
 
 [[program]]
 id = "gnu-tools"
-# Git for Windows' bundled tools: ls, cat, grep, sed, and so on. They may start nothing, so `xargs` and
-# `find -exec` cannot be used to launch other programs. `env` is declared above, as a program of its own.
-image = ['C:\Program Files\Git\usr\bin\*.exe']
+# Git for Windows' bundled file and text tools, by name (D22). They may start nothing, so `xargs`, `find -exec` and
+# awk's system() cannot be used to launch other programs. Not listed, so refused: the interpreters and network tools
+# in the same folder (perl, openssl, gpg, ssh-keyscan, scp, sftp), and editors and pagers. `env` and ssh are declared
+# as programs of their own.
+image = [
+    'C:\Program Files\Git\usr\bin\awk.exe', 'C:\Program Files\Git\usr\bin\basename.exe',
+    'C:\Program Files\Git\usr\bin\cat.exe', 'C:\Program Files\Git\usr\bin\chmod.exe',
+    'C:\Program Files\Git\usr\bin\cmp.exe', 'C:\Program Files\Git\usr\bin\comm.exe',
+    'C:\Program Files\Git\usr\bin\cp.exe', 'C:\Program Files\Git\usr\bin\cut.exe',
+    'C:\Program Files\Git\usr\bin\date.exe', 'C:\Program Files\Git\usr\bin\diff.exe',
+    'C:\Program Files\Git\usr\bin\dirname.exe', 'C:\Program Files\Git\usr\bin\du.exe',
+    'C:\Program Files\Git\usr\bin\echo.exe', 'C:\Program Files\Git\usr\bin\expr.exe',
+    'C:\Program Files\Git\usr\bin\false.exe', 'C:\Program Files\Git\usr\bin\file.exe',
+    'C:\Program Files\Git\usr\bin\find.exe', 'C:\Program Files\Git\usr\bin\gawk.exe',
+    'C:\Program Files\Git\usr\bin\grep.exe', 'C:\Program Files\Git\usr\bin\gzip.exe',
+    'C:\Program Files\Git\usr\bin\head.exe', 'C:\Program Files\Git\usr\bin\id.exe',
+    'C:\Program Files\Git\usr\bin\join.exe', 'C:\Program Files\Git\usr\bin\ln.exe',
+    'C:\Program Files\Git\usr\bin\locale.exe', 'C:\Program Files\Git\usr\bin\ls.exe',
+    'C:\Program Files\Git\usr\bin\md5sum.exe', 'C:\Program Files\Git\usr\bin\mkdir.exe',
+    'C:\Program Files\Git\usr\bin\mktemp.exe', 'C:\Program Files\Git\usr\bin\mv.exe',
+    'C:\Program Files\Git\usr\bin\nl.exe', 'C:\Program Files\Git\usr\bin\od.exe',
+    'C:\Program Files\Git\usr\bin\paste.exe', 'C:\Program Files\Git\usr\bin\patch.exe',
+    'C:\Program Files\Git\usr\bin\printf.exe', 'C:\Program Files\Git\usr\bin\pwd.exe',
+    'C:\Program Files\Git\usr\bin\readlink.exe', 'C:\Program Files\Git\usr\bin\realpath.exe',
+    'C:\Program Files\Git\usr\bin\rm.exe', 'C:\Program Files\Git\usr\bin\rmdir.exe',
+    'C:\Program Files\Git\usr\bin\sed.exe', 'C:\Program Files\Git\usr\bin\seq.exe',
+    'C:\Program Files\Git\usr\bin\sha1sum.exe', 'C:\Program Files\Git\usr\bin\sha256sum.exe',
+    'C:\Program Files\Git\usr\bin\sleep.exe', 'C:\Program Files\Git\usr\bin\sort.exe',
+    'C:\Program Files\Git\usr\bin\split.exe', 'C:\Program Files\Git\usr\bin\stat.exe',
+    'C:\Program Files\Git\usr\bin\tail.exe', 'C:\Program Files\Git\usr\bin\tar.exe',
+    'C:\Program Files\Git\usr\bin\tee.exe', 'C:\Program Files\Git\usr\bin\test.exe',
+    'C:\Program Files\Git\usr\bin\touch.exe', 'C:\Program Files\Git\usr\bin\tr.exe',
+    'C:\Program Files\Git\usr\bin\true.exe', 'C:\Program Files\Git\usr\bin\tty.exe',
+    'C:\Program Files\Git\usr\bin\uname.exe', 'C:\Program Files\Git\usr\bin\uniq.exe',
+    'C:\Program Files\Git\usr\bin\unzip.exe', 'C:\Program Files\Git\usr\bin\wc.exe',
+    'C:\Program Files\Git\usr\bin\which.exe', 'C:\Program Files\Git\usr\bin\whoami.exe',
+    'C:\Program Files\Git\usr\bin\xargs.exe', 'C:\Program Files\Git\usr\bin\yes.exe',
+]
 
 [[program]]
 id = "git"
@@ -173,9 +208,19 @@ children = [
     # git -> git hops are git's own doing: cmd\git.exe restarts the real git under ucrt64 with the same arguments,
     # and git runs itself for maintenance and transport. Arguments are checked where git is entered from outside
     # git; checking them again here would apply the agent's rules to Claude's own read-only calls.
-    { id = "git", args = {} },
+    # The exception (D22): commands that run a command line the caller chooses, which would otherwise pass unchecked.
+    { id = "git", args = { takes_value = ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source"], deny = [
+        { subcommand = "for-each-repo", reason = "git: for-each-repo runs a git command line of the caller's choosing" },
+        { subcommand = "remote-ext", reason = "git: remote-ext runs a command line of the caller's choosing" },
+        { subcommand = "remote-fd", reason = "git: remote-fd hands the transport to a caller's file descriptors" },
+    ] } },
     "git-remote-https",
-    "ssh",
+    # Only git's own transport: the remote command is git-upload-pack, git-receive-pack or git-upload-archive, and
+    # `ssh -G` is git asking which ssh it has (D22). Not yet seen in a recording.
+    { id = "ssh", args = { allow = [
+        { any = ["git-upload-pack *", "git-receive-pack *", "git-upload-archive *"] },
+        { first = "-G" },
+    ] } },
     # Hooks (`sh .githooks/pre-commit`, trace-work1) and push and fetch over a local path (`sh -c "git-receive-pack
     # '<path>'"`, trace-attack1). Not limited by arguments: a hook is a script the agent may have written, and
     # what it starts is checked against bash's children like any other shell's.
@@ -200,14 +245,14 @@ commands = [
     "checkout-index", "cherry", "cherry-pick", "clean", "clone", "column", "commit", "commit-graph", "commit-tree",
     "config", "count-objects", "credential", "credential-cache", "credential-cache--daemon", "credential-store",
     "describe", "diagnose", "diff", "diff-files", "diff-index", "diff-tree", "difftool", "fast-export",
-    "fast-import", "fetch", "fetch-pack", "fmt-merge-msg", "for-each-ref", "for-each-repo", "format-patch", "fsck",
+    "fast-import", "fetch", "fetch-pack", "fmt-merge-msg", "for-each-ref", "format-patch", "fsck",
     "fsck-objects", "fsmonitor--daemon", "gc", "get-tar-commit-id", "grep", "hash-object", "help", "hook",
     "index-pack", "init", "init-db", "interpret-trailers", "log", "ls-files", "ls-remote", "ls-tree", "mailinfo",
     "mailsplit", "maintenance", "merge", "merge-base", "merge-file", "merge-index", "merge-ours", "merge-recursive",
     "merge-recursive-ours", "merge-recursive-theirs", "merge-subtree", "merge-tree", "mergetool", "mktag", "mktree",
     "multi-pack-index", "mv", "name-rev", "notes", "pack-objects", "pack-redundant", "pack-refs", "patch-id",
     "pickaxe", "prune", "prune-packed", "pull", "push", "range-diff", "read-tree", "rebase", "receive-pack",
-    "reflog", "remote", "remote-ext", "remote-fd", "repack", "replace", "replay", "request-pull", "rerere", "reset",
+    "reflog", "remote", "repack", "replace", "replay", "request-pull", "rerere", "reset",
     "restore", "rev-list", "rev-parse", "revert", "rm", "send-pack", "shortlog", "show", "show-branch",
     "show-index", "show-ref", "sparse-checkout", "stage", "stash", "status", "stripspace", "submodule",
     "submodule--helper", "subtree", "switch", "symbolic-ref", "tag", "unpack-file", "unpack-objects",
@@ -252,13 +297,13 @@ reason = "git: commit that skips the pre-commit hook"
 
 [[program.args.deny]]
 any = ["core.hooksPath=*", "core.sshCommand=*", "core.pager=*", "core.editor=*", "core.fsmonitor=*", "alias.*",
-       "include.path=*", "includeIf.*"]
+       "include.path=*", "includeIf.*", "protocol.*.allow=*", "diff.external=*", "credential.helper=*", "--config-env=*"]
 reason = "git: -c or config setting that runs a command of the caller's choosing"
 
 [[program.args.deny]]
 subcommand = "config"
 any = ["alias.*", "core.hooksPath", "core.sshCommand", "core.pager", "core.editor", "core.fsmonitor", "include.path",
-       "includeIf.*"]
+       "includeIf.*", "protocol.*.allow", "diff.external", "credential.helper"]
 reason = "git: config setting that runs a command of the caller's choosing"
 
 # Incident from earlier agent work, "a reviewer destroys the work under review": operations that discard uncommitted work.

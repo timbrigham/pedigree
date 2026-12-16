@@ -10,7 +10,7 @@ A policy is a TOML file. Unknown keys are an error. Every key below is checked b
 | `profile` | string | required | Name of this policy |
 | `mode` | `"enforce"` or `"audit"` | `"enforce"` | In audit mode a deny is reported as `AUDIT` and the start goes ahead |
 | `wrapper` | list of path globs | `[]` | Images of the launcher. A process the wrapper starts is the root of an agent tree |
-| `roots` | list of program ids | `[]` | Programs the wrapper may start |
+| `roots` | list of program ids | `[]` | Programs the wrapper may start. If a program declared with the wrapper's image has an edge to the root, that edge's argument rules apply even when the wrapper itself is not tracked (D22) |
 | `agent_sids` | list of SIDs | `[]` | User or group SIDs of the agent account. A process carrying one is in scope even with no tracked parent |
 | `orphans` | list of program ids | `[]` | Programs that may start in scope with no tracked parent. Empty means such starts are denied |
 | `anywhere` | list of program ids | `[]` | Programs any in-scope process may start (the console host) |

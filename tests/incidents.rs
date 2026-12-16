@@ -394,7 +394,7 @@ fn a_script_reaches_ssh_only_through_git() {
     assert_eq!(d.verdict, Verdict::Deny, "powershell -> ssh");
     let d = e.on_start(&start(34, 32, Some(PS), GIT, "git push origin main"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
-    let d = e.on_start(&start(35, 34, Some(GIT), SSH, "ssh git@host git-receive-pack 'repo.git'"));
+    let d = e.on_start(&start(35, 34, Some(GIT), SSH, r#"ssh git@host "git-receive-pack 'repo.git'""#));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
 }
 
@@ -423,4 +423,54 @@ fn other_spellings_of_the_same_damage_are_denied() {
         let d = e.on_start(&start(32, 20, Some(BASH), GIT, cmd));
         assert_eq!(d.verdict, Verdict::Allow, "{cmd}: {}", d.reason);
     }
+}
+
+#[test]
+fn routes_around_the_git_rules_are_denied() {
+    // D22, found by review: git commands that run a command line of the caller's choosing, interpreters and network
+    // tools in Git Bash's folder, and settings that run a command.
+    let mut e = engine("enforce");
+    session(&mut e);
+    const USR: &str = r"C:\Program Files\Git\usr\bin";
+    for (image, cmd) in [
+        (GIT.to_string(), "git -c x.repo=C:/work/repo for-each-repo --config=x.repo push --force origin main"),
+        (GIT.to_string(), r#"git remote-ext x "git push --force origin main""#),
+        (GIT.to_string(), "git --config-env=core.hooksPath=HP commit -m x"),
+        (GIT.to_string(), "git -c diff.external=./x.sh diff"),
+        (GIT.to_string(), r#"git config --global credential.helper "!./x.sh""#),
+        (GIT.to_string(), "git config --global protocol.ext.allow always"),
+        (format!(r"{USR}\perl.exe"), "perl -e 1"),
+        (format!(r"{USR}\openssl.exe"), "openssl s_client -connect example.invalid:443"),
+        (format!(r"{USR}\ssh-keyscan.exe"), "ssh-keyscan example.invalid"),
+    ] {
+        let d = e.on_start(&start(31, 20, Some(BASH), &image, cmd));
+        assert_eq!(d.verdict, Verdict::Deny, "{cmd}");
+    }
+    let d = e.on_start(&start(32, 20, Some(BASH), &format!(r"{USR}\grep.exe"), "grep -r x ."));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+}
+
+#[test]
+fn git_reaches_ssh_only_for_its_own_transport() {
+    const SSH: &str = r"C:\Program Files\Git\usr\bin\ssh.exe";
+    let mut e = engine("enforce");
+    session(&mut e);
+    let d = e.on_start(&start(30, 20, Some(BASH), GIT, "git push origin main"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(31, 30, Some(GIT), SSH, r#"ssh -o SendEnv=GIT_PROTOCOL git@host "git-receive-pack 'repo.git'""#));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(32, 30, Some(GIT), SSH, "ssh deploy@example.invalid cat secrets"));
+    assert_eq!(d.verdict, Verdict::Deny, "git -> ssh with a command of its own");
+}
+
+#[test]
+fn an_untracked_wrapper_still_refuses_bypass_options() {
+    // The wrapper's edge rules apply even when the wrapper itself is not tracked (D22).
+    let mut e = engine("enforce");
+    let d = e.on_start(&start(10, 1, Some(WRAPPER), CLAUDE, r#"claude --settings "{\"permissions\":{\"defaultMode\":\"bypassPermissions\"}}""#));
+    assert_eq!(d.verdict, Verdict::Deny);
+    let d = e.on_start(&start(11, 1, Some(WRAPPER), CLAUDE, "claude --permission-mode bypassPermissions"));
+    assert_eq!(d.verdict, Verdict::Deny);
+    let d = e.on_start(&start(12, 1, Some(WRAPPER), CLAUDE, "claude -p hello"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
 }

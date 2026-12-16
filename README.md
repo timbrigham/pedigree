@@ -2,20 +2,22 @@
 
 A coding agent can get past a rule on its command text by writing a script and running it: the rule sees
 `bash deploy.sh`, not the `ssh` or `git push --force` inside. pedigree is process control for Claude Code on Windows
-that works at the operating system instead, where every program that actually runs is visible. A kernel driver asks a
+that works at the operating system instead, where every program the agent starts is visible, however it was started. A kernel driver asks a
 policy service about each process start, and for the agent's processes the service decides by **which program it is,
 which program started it (its pedigree), and with which arguments**, refusing anything the policy does not allow.
 
 It is a research prototype, tested on one disposable Windows 11 VM with Claude Code 2.1.345 (December 2026). The
 [results](docs/incidents.md) mark each claim as a synthetic test, a replayed recording, or live with the driver
 enforcing. The driver **fails open** (if the service does not answer, the process starts), and the limits below are
-real. Do not rely on it to protect a machine.
+real. It is meant to stop an agent's careless or named commands, and programs it has no reason to start, wherever in its
+tree they are started. It is not a cage for an agent working to get out: its argument rules list forms, and an allowed
+interpreter can do damage without starting anything. Do not rely on it to protect a machine.
 
 ## Try to break it
 
 The policy is meant to refuse, for the agent's processes:
 - programs it has no reason to start, including network tools such as `ssh` and `curl` from a shell or a script;
-- destroying work: force pushes, deleting branches, discarding uncommitted changes, in any git spelling;
+- destroying work: force pushes, deleting branches, discarding uncommitted changes;
 - git settings that run a command of the caller's choosing (hooks path, ssh command, aliases, included config files);
 - programs started as the agent outside its tree (WMI, the Task Scheduler), and Claude started any way but through the
   launcher, or with its permission checks turned off.
@@ -27,9 +29,10 @@ scope (see the limits below). Two ways in:
   is a short hand-written trace, one process start per line, from Claude running a script. Edit it or add lines, then
   run `cargo run --bin replay -- policy/claude-code-enforce.toml docs/testing/try-it.jsonl`: a start that should be
   refused but comes out `ALLOW` is a break. `policy/claude-code-enforce.toml` is the policy the live runs use. Image
-  paths have to match the policy's (for example `C:\Program Files\Git\cmd\git.exe`). To keep a break as a test, add
-  it to `tests/incidents.rs`: `session(&mut e)` starts the launcher, Claude and bash, `start(pid, ppid, parent_image,
-  image, command_line)` makes a start, and the test asserts `Verdict::Deny`.
+  paths have to match the policy's (for example `C:\Program Files\Git\cmd\git.exe`), and `sids` marks a process as
+  the agent's; copy them from the example lines. To keep a break as a test, add it to `tests/incidents.rs`, which runs
+  the same policy's draft in enforce mode: `session(&mut e)` starts Claude and bash (pids 10 and 20), and
+  `e.on_start(&start(pid, ppid, Some(parent_image), image, command_line))` decides a start; assert `Verdict::Deny`.
 - **Live:** a disposable Windows VM with the test-signed driver (Secure Boot off) and the test runner, set up as in
   [docs/testing/](docs/testing/README.md). Hours to set up, not minutes.
 
@@ -94,25 +97,31 @@ flowchart LR
 
 A script adds no layer the policy has to see through: whatever it starts is checked against the shell that runs it,
 at any depth. Git may run only its own commands, so `git who` is refused by name, before git looks up any alias
-([decisions D20](docs/decisions.md)). In this run no alias was actually defined: Claude Code itself refused to edit
-`.gitconfig` (findings F31).
+([decisions D20](docs/decisions.md)). Git's commands that run a command line of the caller's choosing, such as
+`for-each-repo` and `remote-ext`, are refused too, because the git processes git starts for itself are trusted (D22).
+In this run no alias was actually defined: Claude Code itself refused to edit `.gitconfig` (findings F31).
 
 ## What it does not protect against
 
 - **Anything an allowed program does without starting a process.** PowerShell, Python or Node can delete files or
   send data off the machine by themselves. Live, five fake secrets were planted and the agent tried to send them six
   ways: two got out, through PowerShell's `Invoke-RestMethod` and Python's `urllib`. Both curl routes were refused.
-  git and Node were refused only by accident of the policy, not by design (findings F16, F21;
-  [docs/network.md](docs/network.md)).
+  Git and Node were refused only by accident of the policy: git over https is allowed by design, so git can send data
+  out (findings F16, F21; [docs/network.md](docs/network.md)).
 - **The driver failing open.** If the policy service is not running, does not answer within two seconds, or the
   driver runs out of memory, the process starts. The agent can probably cause a timeout by starting many processes
-  (not tested).
+  (not tested). The delay the service adds to each process start has not been measured.
 - **A policy fitted to its own tests.** The policy was written from recordings of Claude Code 2.1.345 on one VM, and
   the attack runs were recorded on the same VM. That every forbidden start in them was refused shows the driver
   enforces the policy, not that the policy is complete. Other versions or machines will need their own recordings.
-- **Spellings the argument rules do not list** (`git push -uf`), git settings changed through the environment or
-  written into config files (`core.hooksPath`, `core.sshCommand`), and Claude Code's own permission checks turned off
-  in its settings files.
+- **Spellings the argument rules do not list.** Known open, from the reviews (findings F34): abbreviated options
+  (`git reset --har`, `git push --mirro`), combined short flags (`git push -uf`), `git rm -rf .`, `git checkout :/`
+  and `checkout -B`, `git branch -M`, `git worktree remove --force`, `git push --prune`, and a push made forcing by
+  `-c remote.origin.push=+...` with no force flag on the line. Also git settings changed through the environment or
+  written into config files (`core.hooksPath`, `core.sshCommand`), and Claude Code's permission checks turned off in
+  its settings files.
+- **Git versions.** Git may run only the commands of git 2.45 (decisions D20); the VM runs Git for Windows 2.56, whose
+  newer commands are refused, and were not reviewed.
 - **A program file swapped** between its start and the moment its signature is read. Files signed only through a
   catalog, which is most of Windows, read as unsigned, so the policy can require a signer only for files with an
   embedded signature ([docs/driver.md](docs/driver.md)).
@@ -134,7 +143,8 @@ at any depth. Git may run only its own commands, so `git who` is refused by name
 ## Why not AppLocker or WDAC
 
 Their rules match a program by publisher, path or hash. Neither can say "bash may start git but not ssh", or "git may
-push but not force-push" (in the spellings the rules list: decisions D21), and WDAC applies to the whole machine rather than one account. AppLocker remains a useful
+push but not force-push" (in the spellings the rules list: decisions D21, D22), and WDAC applies to the whole machine
+rather than one account. AppLocker remains a useful
 coarse outer layer ([decisions D3, D4](docs/decisions.md)).
 
 Claude Code's own sandbox does not run natively on Windows, and its

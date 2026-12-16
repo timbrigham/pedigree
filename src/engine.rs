@@ -187,7 +187,17 @@ impl Engine {
         // The edge: may this parent start this child? An exact entry wins over "*", so its argument rules apply.
         let anywhere = self.policy.anywhere.iter().any(|a| a == child);
         let edge = match parent {
-            WRAPPER => self.policy.roots.iter().any(|r| r == child || r == "*").then_some(None),
+            // An untracked wrapper starts only the roots, but its own edge rules still apply when the policy declares
+            // it as a program: otherwise the wrapper's refusal of bypass options would hold only when it is tracked.
+            WRAPPER => self.policy.roots.iter().any(|r| r == child || r == "*").then(|| {
+                let image = s.parent_image.as_deref().unwrap_or_default();
+                self.policy
+                    .programs
+                    .iter()
+                    .filter(|p| p.image.iter().any(|g| matches(g, image, true)))
+                    .find_map(|p| p.children.iter().find(|c| c.id() == child))
+                    .and_then(|c| c.args())
+            }),
             UNTRACKED => self.policy.orphans.iter().any(|r| r == child || r == "*").then_some(None),
             p => self.policy.program(p).and_then(|pp| {
                 let exact = pp.children.iter().find(|c| c.id() == child);
