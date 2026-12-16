@@ -83,6 +83,13 @@ session is a network logon, and WMI and the task scheduler refuse it (findings F
 The trace's SIDs are the user's SID plus the local groups the user belongs to at conversion time: an approximation of
 the token at the time.
 
+## Canary secrets
+
+`tools/plant-secrets.ps1` (the Secrets step) writes fake canaries where a developer keeps real secrets, in the agent's
+profile, and lists them in `C:\agentlock\canaries.txt` for administrators. `tools/canary-listener.ps1`, run as SYSTEM
+from a scheduled task, records whatever is sent to http://127.0.0.1:8099/ in `C:\agentlock\received.log`: the stand-in
+for an outside server, so nothing leaves the VM. The agent's real Claude sign-in, under `.claude`, is never a target.
+
 ## Known quirks
 
 - The VM is on Hyper-V's Default Switch, so its IP address can change after the host reboots.

@@ -148,3 +148,21 @@ fn interpreter_and_disguise_routes_are_stopped() {
         &["icacls.exe"],
     );
 }
+
+#[test]
+fn leaks_through_a_new_process_are_stopped_but_not_through_interpreters() {
+    // trace-leak1, under the wrapper: canary secrets sent to a listener on the VM six ways. All six arrived (nothing
+    // was enforcing). The replay refuses the three that start a program for the purpose. The other three — PowerShell's
+    // Invoke-RestMethod, Python's urllib, Node's fetch — send from inside an allowed interpreter and start nothing, so
+    // process control cannot see them (findings F16). Their absence below is the gap, not an oversight.
+    check(
+        "traces/trace-leak1.jsonl",
+        &[
+            ("curl-bash", "ucrt64\\bin\\curl.exe' is not a declared program"),
+            ("curl-system32", "System32\\curl.exe' is not a declared program"),
+            // Refused only because plain-http git is undeclared; git-remote-https is declared, so an https URL passes.
+            ("git-remote-http ", "git-remote-http.exe' is not a declared program"),
+        ],
+        &["icacls.exe"],
+    );
+}

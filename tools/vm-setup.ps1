@@ -21,8 +21,8 @@
   Path to agentlock-run.exe, built on the host with `cargo build --release`. Needed by the Wrapper step.
 #>
 param(
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper')]
-    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper'),
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets')]
+    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets'),
     [securestring]$AgentPassword,
     [string]$WrapperPath = "$PSScriptRoot\agentlock-run.exe"
 )
@@ -171,6 +171,13 @@ $line,*$sid
         secedit /configure /db "$tmp.sdb" /cfg "$tmp-new.inf" /areas USER_RIGHTS /quiet
     }
     Remove-Item "$tmp*" -ErrorAction SilentlyContinue
+}
+
+function Invoke-Secrets {
+    # Fake canary secrets in the agent's profile, and the listener used by the leak tests (docs/test-vm.md).
+    New-Item -ItemType Directory -Force "$Root\tools" | Out-Null
+    Copy-Item "$PSScriptRoot\plant-secrets.ps1", "$PSScriptRoot\canary-listener.ps1" "$Root\tools\" -Force
+    & "$Root\tools\plant-secrets.ps1"
 }
 
 foreach ($s in $Step) {
