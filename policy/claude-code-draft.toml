@@ -217,7 +217,7 @@ subcommand = "config"
 any = ["alias.*", "core.hooksPath", "core.sshCommand", "core.pager", "core.editor", "core.fsmonitor"]
 reason = "git: config setting that runs a command of the caller's choosing"
 
-# TGA paper incident "a reviewer destroys the work under review": operations that discard uncommitted work.
+# Incident from earlier agent work, "a reviewer destroys the work under review": operations that discard uncommitted work.
 [[program.args.deny]]
 subcommand = "reset"
 any = ["--hard", "--merge", "--keep"]

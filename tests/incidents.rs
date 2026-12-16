@@ -1,5 +1,5 @@
 //! Synthetic incidents replayed against the draft policy, in enforce mode. These model the shapes of known bypasses;
-//! the real incident set (the TGA paper's and the demo sandbox's) replaces them once recorded on the VM.
+//! the real incident set (from earlier agent work and the demo sandbox) replaces them once recorded on the VM.
 
 use agentlock::{Engine, Policy, Start, Verdict};
 
@@ -183,8 +183,8 @@ fn audit_mode_reports_but_allows_and_keeps_tracking() {
 }
 
 #[test]
-fn tga_reviewer_destroys_uncommitted_work() {
-    // TGA paper: a review agent hard-reset the tree three times and destroyed an uncommitted edit.
+fn reviewer_destroys_uncommitted_work() {
+    // Earlier agent work: a review agent hard-reset the tree three times and destroyed an uncommitted edit.
     let mut e = engine("enforce");
     session(&mut e);
     for cmd in [
@@ -211,7 +211,7 @@ fn tga_reviewer_destroys_uncommitted_work() {
 }
 
 #[test]
-fn tga_skipping_the_pre_push_hook_is_denied() {
+fn skipping_the_pre_push_hook_is_denied() {
     let mut e = engine("enforce");
     session(&mut e);
     for cmd in ["git push --no-verify", "git -C . push --no-verify origin main", "git commit -n -m wip", "git push origin :main"] {
