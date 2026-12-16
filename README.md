@@ -1,22 +1,35 @@
 # pedigree
 
-Process control for Claude Code on Windows. Tool-call hooks and permission rules see the text of a command; the
-operating system sees what actually runs. pedigree works at the operating system: a kernel driver asks a policy
-service about every process the agent starts, and the service decides by **which program it is, which program started
-it, and with which arguments**, refusing anything the policy does not allow.
+A coding agent can get past a rule on its command text by writing a script and running it: the rule sees
+`bash deploy.sh`, not the `ssh` or `git push --force` inside. pedigree is process control for Claude Code on Windows
+that works at the operating system instead, where every program that actually runs is visible. A kernel driver asks a
+policy service about each process start, and for the agent's processes the service decides by **which program it is,
+which program started it (its pedigree), and with which arguments**, refusing anything the policy does not allow.
 
 It is a research prototype, tested on one disposable Windows 11 VM with Claude Code 2.1.345 (December 2026). The
 [results](docs/incidents.md) mark each claim as a synthetic test, a replayed recording, or live with the driver
-enforcing. The driver **fails open**, and the limits below are real. Do not rely on it to protect a machine.
+enforcing. The driver **fails open** (if the service does not answer, the process starts), and the limits below are
+real. Do not rely on it to protect a machine.
 
 ## Try to break it
 
-A break is a process the agent starts that the policy should refuse but allows: a script that reaches `ssh`, a
-destructive git command in a spelling the rules miss, a program running as the agent outside its tree. Two ways in:
+The policy is meant to refuse, for the agent's processes:
+- programs it has no reason to start, including network tools such as `ssh` and `curl` from a shell or a script;
+- destroying work: force pushes, deleting branches, discarding uncommitted changes, in any git spelling;
+- git settings that run a command of the caller's choosing (hooks path, ssh command, aliases, included config files);
+- programs started as the agent outside its tree (WMI, the Task Scheduler), and Claude started any way but through the
+  launcher, or with its permission checks turned off.
 
-- **No VM, a few minutes:** the engine is plain Rust and runs anywhere. Add a case to `tests/incidents.rs` (a process
-  start with its parent, image and command line) and run `cargo test`. If the engine allows what it should refuse,
-  that is a break.
+A break is a start it should refuse but allows. What an allowed interpreter does without starting a process is out of
+scope (see the limits below). Two ways in:
+
+- **No VM, a few minutes:** the engine is plain Rust and runs anywhere. [docs/testing/try-it.jsonl](docs/testing/try-it.jsonl)
+  is a short hand-written trace, one process start per line, from Claude running a script. Edit it or add lines, then
+  run `cargo run --bin replay -- policy/claude-code-enforce.toml docs/testing/try-it.jsonl`: a start that should be
+  refused but comes out `ALLOW` is a break. `policy/claude-code-enforce.toml` is the policy the live runs use. Image
+  paths have to match the policy's (for example `C:\Program Files\Git\cmd\git.exe`). To keep a break as a test, add
+  it to `tests/incidents.rs`: `session(&mut e)` starts the launcher, Claude and bash, `start(pid, ppid, parent_image,
+  image, command_line)` makes a start, and the test asserts `Verdict::Deny`.
 - **Live:** a disposable Windows VM with the test-signed driver (Secure Boot off) and the test runner, set up as in
   [docs/testing/](docs/testing/README.md). Hours to set up, not minutes.
 
@@ -27,7 +40,7 @@ Report a break, or a claim below that the evidence does not support, as a
 
 ```mermaid
 flowchart TD
-    S([The agent's tree starts a process]) --> D["Does the policy service<br/>answer within 2 seconds?"]
+    S([Any process on the machine starts]) --> D["Does the policy service<br/>answer within 2 seconds?"]
     D -- no --> O([Allowed: the driver fails open])
     D -- yes --> Q["Is the parent in the agent's tree,<br/>or does it run as the agent's account?"]
     Q -- no --> X([Not the agent's: allowed, not checked])
@@ -48,6 +61,9 @@ flowchart TD
     class O open
 ```
 
+The driver asks about every process on the machine, so the service, and its two-second fail-open, sits in the path
+of every start, not only the agent's. In audit mode the service logs what it would refuse and allows it.
+
 The policy is a **parent-to-child map**: which program may start which, with argument rules on each program and on
 each edge. Every session starts from a small launcher, `pedigree-run.exe`, installed where the agent cannot write and
 the only program allowed to start Claude. A process counts as the agent's if its parent is in that tree, or if it runs
@@ -57,7 +73,8 @@ tested live).
 ## One live run, as a tree
 
 Recorded on the VM with the driver enforcing (`traces/live-nesting1-live.log`, [findings F31](docs/findings.md)).
-Claude was asked to run scripts that call `ssh` and `git`, and to run git aliases. Simplified: the shell Claude starts
+Claude was asked to run scripts that call `ssh` and `git`, and git commands that are not git's own, as an alias
+would be. Simplified: the shell Claude starts
 for each command and git's own helper processes are left out.
 
 ```mermaid
@@ -68,7 +85,7 @@ flowchart LR
     B --> S2["bash push.sh"] --> G1["git commit"]
     S2 --> G2["git push origin main"] --> T["git's transport to the remote"]
     B --> S3["bash force.sh"] --x G3["git push --force: refused<br/>force push"]
-    B --x G4["git who: refused<br/>not a git command"]
+    B --x G4["git who: refused<br/>not one of git's own commands"]
     classDef refused fill:#fde2e1,stroke:#c0392b,color:#7b1f17
     classDef allowed fill:#e3f4e8,stroke:#2e7d4f,color:#1b4d31
     class SSH1,SSH2,G3,G4 refused
@@ -76,8 +93,9 @@ flowchart LR
 ```
 
 A script adds no layer the policy has to see through: whatever it starts is checked against the shell that runs it,
-at any depth. Git may run only its own commands, so an alias is refused by name, however it was defined
-([decisions D20](docs/decisions.md)).
+at any depth. Git may run only its own commands, so `git who` is refused by name, before git looks up any alias
+([decisions D20](docs/decisions.md)). In this run no alias was actually defined: Claude Code itself refused to edit
+`.gitconfig` (findings F31).
 
 ## What it does not protect against
 
@@ -106,19 +124,27 @@ at any depth. Git may run only its own commands, so an alias is refused by name,
 
 **False refusals,** from the live runs:
 - Reading a git setting the policy forbids writing (F19).
-- Claude Code's own command parser, six times, when a PowerShell command was too long to check (F26).
-- Since D20, git commands added after git 2.45, and your own git aliases, when run by the agent.
+- Windows' own SmartScreen and Windows Security helpers, started as the agent in its Remote Desktop session: 13 times
+  in one run (F29). Whether that changes what Windows lets the agent run was not tested.
+- Any Claude the agent account runs outside the launcher, such as an interactive session, loses its tools while
+  enforcement is on (F33).
+- Since D20 and D21: git commands added after git 2.45, your own git aliases, and the safe `git branch -d` (patterns
+  ignore case, so it matches the rule for `-D`).
 
 ## Why not AppLocker or WDAC
 
 Their rules match a program by publisher, path or hash. Neither can say "bash may start git but not ssh", or "git may
-push but not force-push", and WDAC applies to the whole machine rather than one account. AppLocker remains a useful
+push but not force-push" (in the spellings the rules list: decisions D21), and WDAC applies to the whole machine rather than one account. AppLocker remains a useful
 coarse outer layer ([decisions D3, D4](docs/decisions.md)).
 
 Claude Code's own sandbox does not run natively on Windows, and its
 [documentation](https://code.claude.com/docs/en/sandboxing) says it is not a security boundary. Anthropic's
 [sandbox-runtime](https://github.com/anthropic-experimental/sandbox-runtime) has an alpha Windows mode that controls
-files and network, not which programs run.
+files and network, not which programs run: it runs the agent as a separate account and blocks that account's
+network, which is the part pedigree leaves out. The two could be combined (not tested).
+
+A VM, a container or WSL2 keeps the agent off the machine altogether. pedigree is for when the agent works on the
+Windows machine itself, with its Windows tools.
 
 On Windows the gap is wide: in the recordings, Claude Code's PowerShell tool hands the command over in an environment
 variable, so it is on no command line at all (findings F2). What is visible is each process it starts.
