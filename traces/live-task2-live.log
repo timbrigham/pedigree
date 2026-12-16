@@ -1,0 +1,13 @@
+connected to \AgentlockPort
+ALLOW pid  13668  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid  11904  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   1244  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid   9920  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   9912  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  11636  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid   7536  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6904  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   1556  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8948  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   4952  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   2480  <untracked> may not start cmd "cmd.exe" /c C:\Windows\System32\whoami.exe > "C:\Users\agent\work\task2-live\whoami-task.txt"

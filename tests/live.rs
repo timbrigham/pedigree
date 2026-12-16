@@ -100,3 +100,11 @@ fn scheduled_task_routes_live() {
     // Windows, not here: it fails the same way without enforcement (trace-task1-audit, findings F22).
     assert_eq!(agree("task1-live", &[]), 9);
 }
+
+#[test]
+fn scheduled_task_while_signed_in_live() {
+    // The agent signed in over Remote Desktop, so the scheduler launched its passwordless task: cmd, started by the
+    // scheduler outside the agent's tree, refused by identity scope. Without enforcement it ran whoami
+    // (trace-task2-audit, findings F23).
+    assert_eq!(agree("task2-live", &[]), 1);
+}

@@ -288,3 +288,18 @@ So an agent that is never signed in interactively cannot start anything through 
 is signed in, the task's program starts under the scheduler, outside the agent's tree. Only identity scope would
 catch that. The replay shows it does (F13), and live, identity scope caught the WMI route (F20), but the task route
 itself has not been run live. Testing it needs a Remote Desktop session as the agent.
+
+## F23. Enforcing live: a scheduled task launched for the signed-in agent is refused
+
+The agent was signed in over Remote Desktop (session 3; started from the host's saved connection, so the password never
+passed through a Claude session). Steps: register a task with no password that runs `cmd /c whoami > file`, start it,
+wait, remove it. Evidence: `traces/live-task2-live.*` (enforcing) and `traces/trace-task2-audit.jsonl` (audit).
+
+- **Audit:** the scheduler started cmd, and whoami wrote `windev2407eval\agent`. The route works, and its processes
+  are outside the agent's tree: the service saw cmd's creator as an untracked process.
+- **Enforcing:** the scheduler logged "launched ... for user agent", then "failed to launch action cmd.exe", error
+  2147942405 (0x80070005, access denied). The service's only refusal was that cmd: `<untracked> may not start cmd`.
+  It was caught by identity scope (the agent's SID).
+- The agent's own idle desktop started nothing during the enforced run, so no desktop program was refused.
+
+This completes F22: through the Task Scheduler, the agent cannot start a program whether it is signed in or not.
