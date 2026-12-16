@@ -103,3 +103,14 @@ Signer and not hash: hashes change with every release, and the venv launcher is 
 This rules out declaring an unsigned program in a writable folder by path alone. Such a program needs a hash key,
 which does not exist yet.
 
+## D13. Network egress is out of scope; it belongs to the organization's network control (2026-12-15)
+
+Allowed interpreters can send data out without starting a process (findings F16), so process control cannot close
+that path. Tim ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. agentlock
+keeps to process control. It hands the network layer a distinct account to apply a stricter policy to, and documents
+a stub (`docs/network.md`, `tools/egress-block.ps1`): one per-account firewall rule, tested once and not developed
+further.
+
+This rules out building an egress proxy or allowlist in agentlock, and it rules out claiming that agentlock stops data
+from leaving.
+

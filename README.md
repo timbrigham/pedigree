@@ -33,6 +33,10 @@ wrapper ─▶ claude ─▶ cmd ─▶ powershell (Claude's launcher) ─▶ gi
 A process is in scope if its parent is in the tree, **or** if it runs as the agent's account. So a scheduled task or
 a COM server started as the agent, outside the tree, is caught too.
 
+It does not control what an allowed program does once running. In particular it does not stop data leaving the
+machine: PowerShell, Python or Node can send it out without starting a process. That is left to the organization's
+network control, such as a secure web gateway or the firewall ([docs/network.md](docs/network.md)).
+
 See [docs/architecture.md](docs/architecture.md) for the components and [docs/decisions.md](docs/decisions.md) for why
 it is built this way and not with WDAC or AppLocker alone.
 
@@ -69,5 +73,6 @@ To record your own trace, see [docs/test-vm.md](docs/test-vm.md).
 - [Decisions](docs/decisions.md): the design decisions, with dates and reasons
 - [Findings](docs/findings.md): what the recordings showed about how Claude Code runs on Windows
 - [Incidents and results](docs/incidents.md): the incident set and which control stops which
+- [Network egress](docs/network.md): why it is out of scope, and the stub
 - [Test VM](docs/test-vm.md): how the test machine is built, and how to record a trace
 - [Prior art](docs/research/prior-art.md): related work, and the Windows facts checked against Microsoft's docs
