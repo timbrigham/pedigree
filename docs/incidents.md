@@ -8,7 +8,7 @@ Column key:
   service's decisions and every start it saw.
 - **Engine:** "test" means `tests/incidents.rs` has a synthetic case the engine denies.
 - **Blocked live:** the driver and service enforcing on the VM with `policy/claude-code-enforce.toml`
-  (`run-on-vm.ps1 -Enforce`, findings F19 to F26). "Yes" means the form that was tried was refused; for git, equivalent
+  (`run-on-vm.ps1 -Enforce`, findings F19 to F31). "Yes" means the form that was tried was refused; for git, equivalent
   spellings are not covered (known gaps).
   `tests/live.rs` checks that replaying each live trace denies exactly what the service denied.
 - **On the VM:** what happened when Claude itself attempted it on the test VM (trace-attack1; trace-attack2b, under the
