@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Install, load, unload or remove agentlock.sys on the test VM.
+  Install, load, unload or remove pedigree.sys on the test VM.
 
 .DESCRIPTION
-  Run on the VM as an administrator, from a folder holding agentlock.sys and agentlock-test.cer (from
+  Run on the VM as an administrator, from a folder holding pedigree.sys and pedigree-test.cer (from
   tools/sign-driver.ps1 on the host).
 
   Install: trusts the test certificate (Root and TrustedPublisher, machine-wide), copies the driver to
@@ -18,8 +18,8 @@
 param([Parameter(Mandatory)][ValidateSet('Install', 'Load', 'Unload', 'Remove')][string]$Action)
 
 $ErrorActionPreference = 'Stop'
-$name = 'agentlock'
-$sys = "$env:SystemRoot\System32\drivers\agentlock.sys"
+$name = 'pedigree'
+$sys = "$env:SystemRoot\System32\drivers\pedigree.sys"
 $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
 # In the FSFilter Activity Monitor range (360000-389999). Unregistered: for testing only.
 $altitude = '385299'
@@ -31,19 +31,19 @@ switch ($Action) {
         if (-not (Test-TestSigning)) { throw 'test signing is off: bcdedit /set testsigning on, reboot (Secure Boot must be off)' }
         # .NET's store class, not Import-Certificate or certutil: on the VM, LocalMachine\TrustedPublisher did not exist
         # yet, and both of those fail on a missing store. Opening it for writing creates it.
-        $cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$PSScriptRoot\agentlock-test.cer"
+        $cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$PSScriptRoot\pedigree-test.cer"
         foreach ($store in 'Root', 'TrustedPublisher') {
             $st = New-Object Security.Cryptography.X509Certificates.X509Store $store, 'LocalMachine'
             $st.Open('ReadWrite'); $st.Add($cert); $st.Close()
         }
-        Copy-Item "$PSScriptRoot\agentlock.sys" $sys -Force
+        Copy-Item "$PSScriptRoot\pedigree.sys" $sys -Force
         if (-not (Test-Path $key)) {
-            sc.exe create $name type= filesys start= demand binPath= "System32\drivers\agentlock.sys" group= "FSFilter Activity Monitor" | Out-Null
+            sc.exe create $name type= filesys start= demand binPath= "System32\drivers\pedigree.sys" group= "FSFilter Activity Monitor" | Out-Null
         }
-        New-Item -Path "$key\Instances\agentlock Instance" -Force | Out-Null
-        Set-ItemProperty "$key\Instances" -Name DefaultInstance -Value 'agentlock Instance'
-        Set-ItemProperty "$key\Instances\agentlock Instance" -Name Altitude -Value $altitude
-        Set-ItemProperty "$key\Instances\agentlock Instance" -Name Flags -Value 0 -Type DWord
+        New-Item -Path "$key\Instances\pedigree Instance" -Force | Out-Null
+        Set-ItemProperty "$key\Instances" -Name DefaultInstance -Value 'pedigree Instance'
+        Set-ItemProperty "$key\Instances\pedigree Instance" -Name Altitude -Value $altitude
+        Set-ItemProperty "$key\Instances\pedigree Instance" -Name Flags -Value 0 -Type DWord
         fltmc load $name
         fltmc filters | Select-String $name
     }
@@ -53,7 +53,7 @@ switch ($Action) {
         fltmc unload $name 2>$null
         sc.exe delete $name | Out-Null
         Remove-Item $sys -ErrorAction SilentlyContinue
-        $thumb = (Get-PfxCertificate "$PSScriptRoot\agentlock-test.cer").Thumbprint
+        $thumb = (Get-PfxCertificate "$PSScriptRoot\pedigree-test.cer").Thumbprint
         foreach ($store in 'Root', 'TrustedPublisher') { Remove-Item "Cert:\LocalMachine\$store\$thumb" -ErrorAction SilentlyContinue }
         'removed'
     }

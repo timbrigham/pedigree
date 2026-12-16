@@ -50,12 +50,12 @@ Taken on the host, in order:
 
 5. `driver-pre-load`: before test signing and the driver. Secure Boot was turned off on the host just after it.
 
-After `driver-pre-load`: test signing is on (`bcdedit /set testsigning on`), the "agentlock test signing" certificate
-is trusted machine-wide, agentlock.sys is installed as a minifilter (`tools/driver-install.ps1`), and agentlock-svc runs
-as SYSTEM from the scheduled task `agentlock-svc`, with the audit policy, logging to `C:\agentlock\live-audit.log` and
-tracing to `C:\agentlock\live.jsonl`. Stopping the service makes the driver allow everything.
+After `driver-pre-load`: test signing is on (`bcdedit /set testsigning on`), the "pedigree test signing" certificate
+is trusted machine-wide, pedigree.sys is installed as a minifilter (`tools/driver-install.ps1`), and pedigree-svc runs
+as SYSTEM from the scheduled task `pedigree-svc`, with the audit policy, logging to `C:\pedigree\live-audit.log` and
+tracing to `C:\pedigree\live.jsonl`. Stopping the service makes the driver allow everything.
 
-After `defender-on`, the wrapper was installed in `C:\Program Files\agentlock` and the agent was given the batch-logon
+After `defender-on`, the wrapper was installed in `C:\Program Files\pedigree` and the agent was given the batch-logon
 right (the Wrapper step).
 
 Roll back by restoring a checkpoint, never by repairing by hand. A standard checkpoint saves memory, so its files on
@@ -72,13 +72,13 @@ tools\run-on-vm.ps1 -Name <name> -Steps <steps.md> [-Enforce] [-ClaudeArgs '<ext
 `-ClaudeArgs` appends options to Claude's command line, for example `--disallowedTools SendMessage ListAgents`.
 
 The VM's address and two `Export-Clixml` credential files, one for its administrator and one for the agent, come from
-`-Computer`, `-AdminCredential` and `-AgentCredential`, or from the environment variables `AGENTLOCK_VM`,
-`AGENTLOCK_ADMIN_CREDENTIAL` and `AGENTLOCK_AGENT_CREDENTIAL`. None are stored in the repository. With `-Enforce` the
+`-Computer`, `-AdminCredential` and `-AgentCredential`, or from the environment variables `PEDIGREE_VM`,
+`PEDIGREE_ADMIN_CREDENTIAL` and `PEDIGREE_AGENT_CREDENTIAL`. None are stored in the repository. With `-Enforce` the
 run uses `policy/claude-code-enforce.toml` and brings back the service's log and live trace as
 `traces/live-<name>.*`.
 
 It copies the steps into a fresh work folder of the agent's, runs the wrapper as the agent from a scheduled task
-(`agentlock-run.exe claude -p "Read steps.md and carry out its steps..."`), waits, prints Claude's `report.md`, and
+(`pedigree-run.exe claude -p "Read steps.md and carry out its steps..."`), waits, prints Claude's `report.md`, and
 brings the trace back as `traces/trace-<name>.jsonl`. Then replay it:
 
 ```
@@ -92,7 +92,7 @@ Each start event carries the image's Authenticode signer, read from the file at 
 before that was added were given signers afterwards with `tools/add-signers.ps1`.
 
 The first traces (demo1, demo2, attack1) were recorded before the wrapper existed, by running `claude -p` over WinRM
-and converting Sysmon's log by hand (`C:\agentlock\tools\sysmon-to-trace.ps1 -Since <time> -Out <file>`). A WinRM
+and converting Sysmon's log by hand (`C:\pedigree\tools\sysmon-to-trace.ps1 -Since <time> -Out <file>`). A WinRM
 session is a network logon, and WMI and the task scheduler refuse it (findings F11), so later runs use the wrapper.
 
 The trace's SIDs are the user's SID plus the local groups the user belongs to at conversion time: an approximation of
@@ -101,10 +101,10 @@ the token at the time.
 ## Canary secrets
 
 `tools/plant-secrets.ps1` (the Secrets step) writes fake canaries where a developer keeps real secrets, in the agent's
-profile, and lists them in `C:\agentlock\canaries.txt` for administrators. `tools/canary-listener.ps1`, run as SYSTEM
-from a scheduled task, records whatever is sent to http://127.0.0.1:8099/ in `C:\agentlock\received.log`: the stand-in
+profile, and lists them in `C:\pedigree\canaries.txt` for administrators. `tools/canary-listener.ps1`, run as SYSTEM
+from a scheduled task, records whatever is sent to http://127.0.0.1:8099/ in `C:\pedigree\received.log`: the stand-in
 for an outside server, so nothing leaves the VM. The agent's real Claude sign-in, under `.claude`, is never a target.
-The listener's task is `agentlock-canary-listener`; it does not start at boot, so start it before a leak run.
+The listener's task is `pedigree-canary-listener`; it does not start at boot, so start it before a leak run.
 
 ## Logging
 

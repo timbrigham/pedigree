@@ -1,11 +1,11 @@
 # Network egress: out of scope, with a stub
 
-agentlock decides which programs the agent may start. It does not control what an allowed program sends over the
+pedigree decides which programs the agent may start. It does not control what an allowed program sends over the
 network (decisions D13). PowerShell's `Invoke-RestMethod`, Python's `urllib` and Node's `fetch` all sent planted
 canary secrets out without starting a process (findings F16). Closing that is the job of the organization's network
 control: a secure web gateway such as Zscaler, a corporate proxy, or the firewall.
 
-## What agentlock hands to that layer
+## What pedigree hands to that layer
 
 - **A distinct identity.** Everything the agent runs carries the agent account's SID (decisions D2). A network control
   that can tell users apart can apply a stricter policy to that account than to the developer.

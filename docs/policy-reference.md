@@ -75,7 +75,7 @@ The command line is split by the Microsoft C runtime's rules. The program name (
 ```toml
 profile = "example"
 mode = "audit"
-wrapper = ['C:\Program Files\agentlock\agentlock-run.exe']
+wrapper = ['C:\Program Files\pedigree\pedigree-run.exe']
 roots = ["claude"]
 agent_sids = ["S-1-5-21-...-1003"]
 anywhere = ["conhost"]

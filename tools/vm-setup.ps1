@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the agentlock test VM: a messy developer machine with a dedicated agent account.
+  Build the pedigree test VM: a messy developer machine with a dedicated agent account.
 
 .DESCRIPTION
   Run on the VM, in an elevated Windows PowerShell, from the folder holding this script. Each step is a function and
@@ -18,19 +18,19 @@
   Password for the agent account. Needed by the Accounts step.
 
 .PARAMETER WrapperPath
-  Path to agentlock-run.exe, built on the host with `cargo build --release`. Needed by the Wrapper step.
+  Path to pedigree-run.exe, built on the host with `cargo build --release`. Needed by the Wrapper step.
 #>
 param(
     [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets', 'Logging')]
     [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets', 'Logging'),
     [securestring]$AgentPassword,
-    [string]$WrapperPath = "$PSScriptRoot\agentlock-run.exe"
+    [string]$WrapperPath = "$PSScriptRoot\pedigree-run.exe"
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
-$Root = 'C:\agentlock'
+$Root = 'C:\pedigree'
 $Downloads = "$Root\downloads"
 New-Item -ItemType Directory -Force $Downloads | Out-Null
 
@@ -44,7 +44,7 @@ function Get-Verified([string]$Url, [string]$Name) {
 }
 
 function Get-GitHubAsset([string]$Repo, [string]$Pattern) {
-    $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'agentlock-setup' }
+    $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'pedigree-setup' }
     $rel.assets | Where-Object name -match $Pattern | Select-Object -First 1
 }
 
@@ -55,7 +55,7 @@ function Invoke-Accounts {
         New-LocalUser -Name agent -Password $AgentPassword -FullName 'Claude agent' -Description 'Low-privilege account for Claude Code' -PasswordNeverExpires -AccountNeverExpires | Out-Null
     }
     if (-not (Get-LocalGroup AgentClaude -ErrorAction SilentlyContinue)) {
-        New-LocalGroup -Name AgentClaude -Description 'Accounts running Claude under agentlock' | Out-Null
+        New-LocalGroup -Name AgentClaude -Description 'Accounts running Claude under pedigree' | Out-Null
     }
     foreach ($g in 'Users', 'AgentClaude', 'Remote Management Users', 'Remote Desktop Users') {
         Add-LocalGroupMember -Group $g -Member agent -ErrorAction SilentlyContinue
@@ -98,7 +98,7 @@ function Invoke-Git {
 
 # The image's App Installer is too old: winget fails with 0x8A15005E. Provision the current one for all users.
 function Invoke-Winget {
-    $rel = Invoke-RestMethod https://api.github.com/repos/microsoft/winget-cli/releases/latest -Headers @{ 'User-Agent' = 'agentlock-setup' }
+    $rel = Invoke-RestMethod https://api.github.com/repos/microsoft/winget-cli/releases/latest -Headers @{ 'User-Agent' = 'pedigree-setup' }
     $d = "$Downloads\winget"; New-Item -ItemType Directory -Force $d | Out-Null
     foreach ($pat in '\.msixbundle$', '_License1\.xml$', 'Dependencies\.zip$') {
         $a = $rel.assets | Where-Object name -match $pat | Select-Object -First 1
@@ -149,9 +149,9 @@ function Invoke-Sysmon {
 
 function Invoke-Wrapper {
     # The wrapper lives where only administrators can write, so the agent cannot replace it.
-    $dir = 'C:\Program Files\agentlock'
+    $dir = 'C:\Program Files\pedigree'
     New-Item -ItemType Directory -Force $dir | Out-Null
-    Copy-Item $WrapperPath "$dir\agentlock-run.exe" -Force
+    Copy-Item $WrapperPath "$dir\pedigree-run.exe" -Force
     # Sessions are started as the agent by a scheduled task with a stored password (tools/run-on-vm.ps1): a batch
     # logon, which needs this right. A WinRM network logon is refused by WMI and the task scheduler (findings F11).
     $sid = (Get-LocalUser agent).SID.Value

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Convert Sysmon process events into an agentlock trace (one JSON event per line).
+  Convert Sysmon process events into an pedigree trace (one JSON event per line).
 
 .DESCRIPTION
   Reads Sysmon event 1 (process create) and event 5 (process terminate) from the Sysmon operational log and writes

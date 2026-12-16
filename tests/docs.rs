@@ -1,7 +1,7 @@
 //! Keep the documentation honest: every policy key the engine accepts must appear in docs/policy-reference.md, and
 //! the TOML examples there must load.
 
-use agentlock::Policy;
+use pedigree::Policy;
 
 const REFERENCE: &str = "docs/policy-reference.md";
 

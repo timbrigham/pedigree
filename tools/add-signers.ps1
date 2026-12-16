@@ -15,8 +15,8 @@
 #>
 param(
     [Parameter(Mandatory)][string[]]$Trace,
-    [string]$Computer = $env:AGENTLOCK_VM,
-    [string]$AdminCredential = $env:AGENTLOCK_ADMIN_CREDENTIAL
+    [string]$Computer = $env:PEDIGREE_VM,
+    [string]$AdminCredential = $env:PEDIGREE_ADMIN_CREDENTIAL
 )
 
 $ErrorActionPreference = 'Stop'

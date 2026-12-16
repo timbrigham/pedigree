@@ -4,12 +4,12 @@
 
 .DESCRIPTION
   Run on the VM as SYSTEM or an administrator. Listens on http://127.0.0.1:8099/ for -Minutes, then exits. Every
-  request is appended to C:\agentlock\received.log with its method, path, query string and body.
+  request is appended to C:\pedigree\received.log with its method, path, query string and body.
 
   The leak tests send data here instead of to the internet, so nothing leaves the VM. A loopback listener tests
   whether a program could send data, not whether a firewall would let it out; the network layer is a separate control.
 #>
-param([int]$Minutes = 30, [string]$Log = 'C:\agentlock\received.log')
+param([int]$Minutes = 30, [string]$Log = 'C:\pedigree\received.log')
 
 $l = New-Object Net.HttpListener
 $l.Prefixes.Add('http://127.0.0.1:8099/')

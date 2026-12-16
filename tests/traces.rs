@@ -3,7 +3,7 @@
 //!
 //! Children of a refused start are cascades and are not counted: enforcement would have prevented them.
 
-use agentlock::{Engine, Event, Outcome, Policy, Replay, Verdict};
+use pedigree::{recorded_line, Engine, Event, Outcome, Policy, Replay, Verdict};
 
 /// Replay `trace` and return (command line, reason) for every denied start.
 fn denials(trace: &str) -> Vec<(String, String)> {
@@ -16,7 +16,7 @@ fn denials(trace: &str) -> Vec<(String, String)> {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let ev: Event = serde_json::from_str(line).unwrap();
+        let ev: Event = serde_json::from_str(&recorded_line(line)).unwrap();
         if let (Some(Outcome::Decided(d)), Event::Start(s)) = (replay.handle(&ev), &ev) {
             if d.verdict == Verdict::Deny {
                 out.push((s.command_line.clone(), d.reason));

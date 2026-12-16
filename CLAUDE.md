@@ -1,4 +1,4 @@
-# agentlock: working rules
+# pedigree: working rules
 
 For people and coding agents working on this repository. Start with README.md, then docs/architecture.md and
 docs/decisions.md.
@@ -29,7 +29,7 @@ Every change that alters behaviour updates the matching document in the same com
   checkpoint, never by repairing by hand.
 - Credentials never go in this repository.
 - Antivirus may refuse a process because its command line matches a signature (findings F8). Keep test steps in a
-  file, not on a command line, so the result measures agentlock and not the antivirus.
+  file, not on a command line, so the result measures pedigree and not the antivirus.
 
 ## Claims
 

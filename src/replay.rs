@@ -7,6 +7,15 @@
 use crate::{Decision, Engine, Event, Verdict};
 use std::collections::HashMap;
 
+/// One line of a recorded trace, with the wrapper's install path from before the project was renamed (agentlock, until
+/// 2026-12-16) mapped to today's, so old recordings replay against today's policy. The trace files themselves stay as
+/// recorded (decisions D19). Only the wrapper is mapped: nothing else in a policy names the project's own files.
+pub fn recorded_line(line: &str) -> String {
+    line.replace(r"Program Files\\agentlock\\agentlock-run.exe", r"Program Files\\pedigree\\pedigree-run.exe")
+        .replace(r"Program Files\agentlock\agentlock-run.exe", r"Program Files\pedigree\pedigree-run.exe")
+        .replace("agentlock-run", "pedigree-run")
+}
+
 pub struct Replay {
     pub engine: Engine,
     /// Processes that were denied, or that descend from one, each marked true if it was refused as an outsider (its

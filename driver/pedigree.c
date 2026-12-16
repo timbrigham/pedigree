@@ -1,15 +1,15 @@
 /*
- * agentlock.sys: the enforcing half of agentlock.
+ * pedigree.sys: the enforcing half of pedigree.
  *
  * It registers a process-creation callback and, for every process about to start, asks the user-mode policy service
- * (agentlock-svc) over a filter communication port whether to allow it. A "deny" answer sets CreationStatus, so the
+ * (pedigree-svc) over a filter communication port whether to allow it. A "deny" answer sets CreationStatus, so the
  * process never runs. The policy itself lives entirely in the service.
  *
  * It is a file-system minifilter only to use the filter manager's communication port, which checks the security
  * descriptor of whoever connects (administrators and SYSTEM only). It filters no file operations.
  *
  * FAILS OPEN, deliberately, for the audit phase: if the service is not connected, does not answer within
- * AGENTLOCK_TIMEOUT_MS, or the message cannot be built, the process starts. See docs/driver.md.
+ * PEDIGREE_TIMEOUT_MS, or the message cannot be built, the process starts. See docs/driver.md.
  *
  * Design references: System Informer's KSystemInformer (informer_process.c, comms.c) and Rempart (process
  * notification plus FltSendMessage). No code is taken from either.
@@ -19,8 +19,8 @@
 #include <ntstrsafe.h>
 #include "protocol.h"
 
-#define AGENTLOCK_TAG 'kLgA'
-#define AGENTLOCK_TIMEOUT_MS 2000
+#define PEDIGREE_TAG 'gdeP'
+#define PEDIGREE_TIMEOUT_MS 2000
 
 static PFLT_FILTER gFilter;
 static PFLT_PORT gServerPort;
@@ -47,14 +47,14 @@ static USHORT CopyString(PWCHAR dest, USHORT max, PCUNICODE_STRING src)
 
 static VOID SendExit(HANDLE pid)
 {
-    AGENTLOCK_MESSAGE_HEADER msg;
+    PEDIGREE_MESSAGE_HEADER msg;
     LARGE_INTEGER timeout;
 
     if (gClientPort == NULL) {
         return;
     }
     RtlZeroMemory(&msg, sizeof(msg));
-    msg.Kind = AGENTLOCK_KIND_EXIT;
+    msg.Kind = PEDIGREE_KIND_EXIT;
     msg.Pid = HandleToULong(pid);
     timeout.QuadPart = 0; /* Do not wait: an exit needs no answer, and may be dropped if the service is busy. */
     (VOID)FltSendMessage(gFilter, &gClientPort, &msg, sizeof(msg), NULL, NULL, &timeout);
@@ -62,9 +62,9 @@ static VOID SendExit(HANDLE pid)
 
 static VOID ProcessNotify(PEPROCESS process, HANDLE pid, PPS_CREATE_NOTIFY_INFO info)
 {
-    PAGENTLOCK_MESSAGE_HEADER msg;
+    PPEDIGREE_MESSAGE_HEADER msg;
     PWCHAR text;
-    AGENTLOCK_REPLY reply;
+    PEDIGREE_REPLY reply;
     ULONG replyLength = sizeof(reply);
     LARGE_INTEGER timeout;
     NTSTATUS status;
@@ -80,30 +80,30 @@ static VOID ProcessNotify(PEPROCESS process, HANDLE pid, PPS_CREATE_NOTIFY_INFO 
         return;
     }
 
-    msg = (PAGENTLOCK_MESSAGE_HEADER)ExAllocatePool2(POOL_FLAG_PAGED, AGENTLOCK_MAX_MESSAGE, AGENTLOCK_TAG);
+    msg = (PPEDIGREE_MESSAGE_HEADER)ExAllocatePool2(POOL_FLAG_PAGED, PEDIGREE_MAX_MESSAGE, PEDIGREE_TAG);
     if (msg == NULL) {
         return;
     }
-    msg->Kind = AGENTLOCK_KIND_START;
+    msg->Kind = PEDIGREE_KIND_START;
     msg->Pid = HandleToULong(pid);
     msg->ParentPid = HandleToULong(info->ParentProcessId);
     msg->CreatorPid = HandleToULong(info->CreatingThreadId.UniqueProcess);
     text = (PWCHAR)(msg + 1);
-    msg->ImageLength = CopyString(text, AGENTLOCK_MAX_IMAGE, info->ImageFileName);
+    msg->ImageLength = CopyString(text, PEDIGREE_MAX_IMAGE, info->ImageFileName);
     msg->CommandLineLength =
-        CopyString(text + msg->ImageLength, AGENTLOCK_MAX_COMMAND_LINE, info->CommandLine);
+        CopyString(text + msg->ImageLength, PEDIGREE_MAX_COMMAND_LINE, info->CommandLine);
     msg->CommandLineTruncated =
-        info->CommandLine != NULL && info->CommandLine->Length / sizeof(WCHAR) > AGENTLOCK_MAX_COMMAND_LINE;
+        info->CommandLine != NULL && info->CommandLine->Length / sizeof(WCHAR) > PEDIGREE_MAX_COMMAND_LINE;
 
     RtlZeroMemory(&reply, sizeof(reply));
-    timeout.QuadPart = -10000LL * AGENTLOCK_TIMEOUT_MS;
+    timeout.QuadPart = -10000LL * PEDIGREE_TIMEOUT_MS;
     status = FltSendMessage(gFilter, &gClientPort, msg,
                             (ULONG)(sizeof(*msg) + (msg->ImageLength + msg->CommandLineLength) * sizeof(WCHAR)),
                             &reply, &replyLength, &timeout);
-    ExFreePoolWithTag(msg, AGENTLOCK_TAG);
+    ExFreePoolWithTag(msg, PEDIGREE_TAG);
 
     /* STATUS_TIMEOUT is a success code, so test for it explicitly: a late service means allow. */
-    if (status == STATUS_SUCCESS && replyLength >= sizeof(reply) && reply.Verdict == AGENTLOCK_VERDICT_DENY) {
+    if (status == STATUS_SUCCESS && replyLength >= sizeof(reply) && reply.Verdict == PEDIGREE_VERDICT_DENY) {
         info->CreationStatus = STATUS_ACCESS_DENIED;
     }
 }
@@ -155,7 +155,7 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT driver, PUNICODE_STRING registryPath)
     NTSTATUS status;
     PSECURITY_DESCRIPTOR sd = NULL;
     OBJECT_ATTRIBUTES oa;
-    UNICODE_STRING portName = RTL_CONSTANT_STRING(AGENTLOCK_PORT_NAME);
+    UNICODE_STRING portName = RTL_CONSTANT_STRING(PEDIGREE_PORT_NAME);
 
     UNREFERENCED_PARAMETER(registryPath);
 

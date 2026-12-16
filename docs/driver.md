@@ -7,10 +7,10 @@ It fails open (below), so it is a research prototype, not a protection.
 
 ## How a process start is decided live
 
-1. Windows calls `agentlock.sys`'s process-creation callback (`PsSetCreateProcessNotifyRoutineEx`) before the new
+1. Windows calls `pedigree.sys`'s process-creation callback (`PsSetCreateProcessNotifyRoutineEx`) before the new
    process's first thread runs.
-2. The driver sends `agentlock-svc` the new pid, the reported parent pid, the creating process's pid, the NT image
-   path and the command line, over a filter communication port (`\AgentlockPort`), and waits up to two seconds.
+2. The driver sends `pedigree-svc` the new pid, the reported parent pid, the creating process's pid, the NT image
+   path and the command line, over a filter communication port (`\PedigreePort`), and waits up to two seconds.
 3. The service works out the rest, decides with the engine, and replies allow or deny.
 4. On deny the driver sets `CreationStatus` to access denied, and the process never runs.
 
@@ -28,7 +28,7 @@ only administrators and SYSTEM. The driver filters no file operations.
 - **The signer** comes from the image file's embedded Authenticode signature (`WinVerifyTrust`). Catalog-signed files,
   which is most of Windows, come out unsigned. No policy entry relies on a catalog signer.
 
-`agentlock-svc --probe <pid>` prints what the service would learn about a running process, without the driver.
+`pedigree-svc --probe <pid>` prints what the service would learn about a running process, without the driver.
 
 ## Known limits of this first version
 
@@ -52,8 +52,8 @@ only administrators and SYSTEM. The driver filters no file operations.
 Built on the host, never on the test VM (decisions D14):
 
 ```
-msbuild driver\agentlock.vcxproj /p:Configuration=Release /p:Platform=x64
-cargo build --release --bin agentlock-svc
+msbuild driver\pedigree.vcxproj /p:Configuration=Release /p:Platform=x64
+cargo build --release --bin pedigree-svc
 ```
 
 Then test-sign it, still on the host:
@@ -62,7 +62,7 @@ Then test-sign it, still on the host:
 tools\sign-driver.ps1
 ```
 
-That signs with a self-signed "agentlock test signing" certificate in the user's store, created on first use (the
+That signs with a self-signed "pedigree test signing" certificate in the user's store, created on first use (the
 Kit's own test-signing step failed with "Access is denied" creating its key). It exports only the public certificate.
 
 On the VM, with both files in one folder, `tools\driver-install.ps1 -Action Install` trusts the certificate, installs

@@ -1,4 +1,4 @@
-# agentlock
+# pedigree
 
 Confine an AI coding agent on Windows by deciding, at the operating system, which programs it may start, from which
 parent, and with which arguments.
@@ -26,7 +26,7 @@ by one in `tests/live.rs`.
   or config files, and Claude Code's permission checks turned off in its settings files.
 - Messages the agent's Claude sends to other Claude sessions signed in to the same Claude account, for example through
   Remote Control, and the account's connectors (email, cloud tasks). They start no process. Cross-session messaging is
-  a documented Claude Code feature with its own settings, which agentlock leaves to the operator
+  a documented Claude Code feature with its own settings, which pedigree leaves to the operator
   ([findings F17, F28](docs/findings.md); [decisions D18](docs/decisions.md)).
 - An agent account with administrator rights, or anything already running in the kernel.
 - Other Claude Code versions or other machines: the policy is fitted to recordings of one version on one VM.
@@ -51,7 +51,7 @@ against that map. Anything not declared is refused: live, `schtasks`, `forfiles`
 `whoami.exe` the agent had just made. A program in a folder the agent can write to must also carry the right
 signature: live, system binaries copied over a Python virtual environment's `python.exe` were refused on that.
 
-Every agent session starts from **the wrapper**, `agentlock-run.exe`, a small launcher installed where the agent
+Every agent session starts from **the wrapper**, `pedigree-run.exe`, a small launcher installed where the agent
 cannot write. It is the root of the session's process tree and the only program allowed to start Claude.
 
 ```
@@ -72,8 +72,8 @@ it is built this way and not with WDAC or AppLocker alone.
 |---|---|
 | `src/` | The policy engine: policy model, decision engine, Windows command-line splitter, glob matcher |
 | `src/bin/replay.rs` | Replays a recorded trace through a policy and prints each decision |
-| `src/bin/agentlock-svc.rs` | The policy service: answers the driver for every process start, with the same engine |
-| `src/bin/agentlock-run.rs` | The wrapper |
+| `src/bin/pedigree-svc.rs` | The policy service: answers the driver for every process start, with the same engine |
+| `src/bin/pedigree-run.rs` | The wrapper |
 | `driver/` | The kernel driver (a minifilter that reports each process start and applies the answer) |
 | `policy/claude-code-draft.toml` | The policy for Claude Code on Windows, built from recordings, in audit mode |
 | `policy/claude-code-enforce.toml` | The same policy enforcing. Live runs used the version current at the time; `tests/live.rs` lists what has changed since |

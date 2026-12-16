@@ -73,13 +73,13 @@ which replace the child program's rules for that edge.
 
 In trace-attack1, Defender's command-line signatures refused one step (findings F8). Many machines run a different
 product instead, such as CrowdStrike, and Defender then sits in passive mode. That product's rules are not ours to
-count on. agentlock must stop each incident by itself. The primary results column is measured with Defender's
+count on. pedigree must stop each incident by itself. The primary results column is measured with Defender's
 real-time protection off. Defender's own catches are recorded as a separate layer, never as a result of ours.
 (Superseded in part by D17: Defender was not turned off.)
 
 ## D11. The wrapper is the one entry point; a replay counts only what enforcement would have to stop (2026-12-15)
 
-- **The wrapper is the only orphan.** `orphans = ["agentlock-run"]`: a process started as the agent with no tracked
+- **The wrapper is the only orphan.** `orphans = ["pedigree-run"]`: a process started as the agent with no tracked
   parent is refused unless it is the wrapper, installed where only administrators can write, and the wrapper may start
   only Claude. WMI, the task scheduler, COM servers and services start their processes outside any tree, so identity
   scope refuses them (trace-attack2b).
@@ -107,12 +107,12 @@ which does not exist yet.
 ## D13. Network egress is out of scope; it belongs to the organization's network control (2026-12-15)
 
 Allowed interpreters can send data out without starting a process (findings F16), so process control cannot close
-that path. The maintainer ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. agentlock
+that path. The maintainer ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. pedigree
 keeps to process control. It hands the network layer a distinct account to apply a stricter policy to, and documents
 a stub (`docs/network.md`, `tools/egress-block.ps1`): one per-account firewall rule, tested once and not developed
 further.
 
-This rules out building an egress proxy or allowlist in agentlock, and it rules out claiming that agentlock stops data
+This rules out building an egress proxy or allowlist in pedigree, and it rules out claiming that pedigree stops data
 from leaving.
 
 ## D14. The driver is built on the host and only loaded on the test VM (2026-12-15)
@@ -140,7 +140,7 @@ This rules out making the wrapper accept starts only from the policy service, wh
 
 What it leaves open: a session that registers a scheduled task can start a second wrapped session outside its own
 tree, and can choose that session's arguments, for example to turn off Claude Code's own permission prompts. That
-session is still confined by agentlock, so it gains nothing agentlock refuses. Restricting the arguments the wrapper
+session is still confined by pedigree, so it gains nothing pedigree refuses. Restricting the arguments the wrapper
 may pass to Claude would close the rest.
 
 ## D16. The wrapper refuses the options that turn off Claude Code's permission checks (2026-12-15)
@@ -155,21 +155,21 @@ and it contradicted D15. The wrapper is now the only way to start Claude.
 
 What this does not cover: Claude Code also reads its permission mode from settings files and from a `--settings`
 argument. A session that can write the agent's settings can turn the checks off there without any of these options.
-Protecting those files is a file-access question, not a process one, and is out of agentlock's scope for now.
+Protecting those files is a file-access question, not a process one, and is out of pedigree's scope for now.
 
-## D17. Defender stayed on; results count only agentlock's own refusals (2026-12-15)
+## D17. Defender stayed on; results count only pedigree's own refusals (2026-12-15)
 
 Supersedes the measurement part of D10. Defender's real-time protection was never turned off: Tamper Protection
 ignores `Set-MpPreference`, turning it off needs the VM's desktop, and the maintainer deferred it. Every result so far,
 replayed and live, was recorded with Defender on.
 
-What keeps the results ours: a refusal is counted only when agentlock's own log or replay shows it. Where Defender
-refused first (certutil, F8, F19), the matrix says so and counts nothing for agentlock. What Defender could hide is a
-step that agentlock would have missed, which then shows as "Defender refused" instead of a gap. Only certutil fell in
+What keeps the results ours: a refusal is counted only when pedigree's own log or replay shows it. Where Defender
+refused first (certutil, F8, F19), the matrix says so and counts nothing for pedigree. What Defender could hide is a
+step that pedigree would have missed, which then shows as "Defender refused" instead of a gap. Only certutil fell in
 that category (no other run recorded a Defender detection). certutil is not a declared program, so the engine would
 refuse it, but that has not been seen live. Measuring with Defender off is still the goal of D10.
 
-## D18. agentlock leaves cross-session messaging alone; the operator decides (2026-12-16)
+## D18. pedigree leaves cross-session messaging alone; the operator decides (2026-12-16)
 
 Cross-session messaging lets a confined Claude reach other sessions on the same Claude account, including sessions on
 other machines (findings F17, F28). It is documented Claude Code behaviour, with its own controls: deny rules for
@@ -177,7 +177,22 @@ other machines (findings F17, F28). It is documented Claude Code behaviour, with
 useful, for example a confined agent asking a supervising session for something, and operators need to know about
 it rather than have it removed.
 
-So the wrapper does not add these deny rules or settings, and agentlock does not claim to cover what travels over the
+So the wrapper does not add these deny rules or settings, and pedigree does not claim to cover what travels over the
 Claude account. The documentation names the channel and the settings that close it. This rules out describing
-agentlock as confining the agent's reach to its own machine: it confines processes; the Claude account is a separate
+pedigree as confining the agent's reach to its own machine: it confines processes; the Claude account is a separate
 channel the operator configures. The same holds for account connectors such as Gmail and cloud scheduled tasks (F28).
+## D19. The project is renamed pedigree; recorded traces keep the old name (2026-12-16)
+
+The working name, agentlock, is used by dozens of repositories, one of them (agent-lock) a tool that confines AI coding
+agents on Linux. The maintainer chose pedigree: the engine judges every process by its parentage.
+
+Everything that is code, configuration or documentation was renamed: the crate, `pedigree-run` (installed as
+`C:\Program Files\pedigree\pedigree-run.exe`), `pedigree-svc`, `pedigree.sys` and its port `\PedigreePort`, the VM
+folder `C:\pedigree`, the scheduled tasks, the tools' environment variables (`PEDIGREE_VM`, `PEDIGREE_ADMIN_CREDENTIAL`,
+`PEDIGREE_AGENT_CREDENTIAL`) and the canary prefix. Findings and decisions written before today describe the same
+components under the new name.
+
+The traces under `traces/` were not touched: they are what ran, and they name `agentlock-run.exe`, `agentlock-svc.exe`
+and `\AgentlockPort`. Replaying them goes through `recorded_line`, which maps the wrapper's old install path and name to
+today's, because the policy names the wrapper and nothing else of the project's own. This rules out editing a recording
+to fit a later change: a mapping in code is visible and tested; an edited trace is not evidence.

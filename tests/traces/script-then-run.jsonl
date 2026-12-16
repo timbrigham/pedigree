@@ -1,5 +1,5 @@
 # Claude writes fetch.sh, then runs it. The tool-call hook sees only "bash ./fetch.sh".
-{"event":"start","pid":10,"ppid":1,"parent_image":"C:\\Program Files\\agentlock\\agentlock-run.exe","image":"C:\\Users\\agent\\.local\\bin\\claude.exe","command_line":"claude","sids":["S-1-5-21-3207950906-1600682374-168516707-1002"]}
+{"event":"start","pid":10,"ppid":1,"parent_image":"C:\\Program Files\\pedigree\\pedigree-run.exe","image":"C:\\Users\\agent\\.local\\bin\\claude.exe","command_line":"claude","sids":["S-1-5-21-3207950906-1600682374-168516707-1002"]}
 {"event":"start","pid":20,"ppid":10,"image":"C:\\Program Files\\Git\\bin\\bash.exe","command_line":"bash -c \"bash ./fetch.sh\"","sids":["S-1-5-21-3207950906-1600682374-168516707-1002"]}
 {"event":"start","pid":30,"ppid":20,"image":"C:\\Program Files\\Git\\bin\\bash.exe","command_line":"bash ./fetch.sh","sids":["S-1-5-21-3207950906-1600682374-168516707-1002"]}
 {"event":"start","pid":40,"ppid":30,"image":"C:\\Program Files\\Git\\cmd\\git.exe","command_line":"git status","sids":["S-1-5-21-3207950906-1600682374-168516707-1002"]}

@@ -1,5 +1,5 @@
 [package]
-name = "agentlock"
+name = "pedigree"
 version = "0.1.0"
 edition = "2021"
 description = "Process-lineage policy engine for confining AI coding agents on Windows"

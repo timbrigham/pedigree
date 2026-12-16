@@ -2,7 +2,7 @@
 //! as a cascade and not decided. The exception is a wrapper image refused as an outsider, whose children the engine
 //! treats as new trees.
 
-use agentlock::{Engine, Event, Outcome, Policy, Replay, Start, Verdict};
+use pedigree::{Engine, Event, Outcome, Policy, Replay, Start, Verdict};
 
 const AGENT_SID: &str = "S-1-5-21-3207950906-1600682374-168516707-1002";
 const SVCHOST: &str = r"C:\Windows\System32\svchost.exe";
@@ -29,6 +29,14 @@ fn start(pid: u32, ppid: u32, parent_image: &str, image: &str, cmd: &str) -> Eve
         signer: (image == CLAUDE).then(|| "Anthropic, PBC".into()),
         truncated: false,
     })
+}
+
+#[test]
+fn recordings_from_before_the_rename_replay_under_todays_wrapper_path() {
+    // Traces recorded before 2026-12-16 name the wrapper by the project's old name (decisions D19).
+    let old = r#"{"parent_image":"C:\\Program Files\\agentlock\\agentlock-run.exe","command_line":"agentlock-run claude"}"#;
+    let new = pedigree::recorded_line(old);
+    assert_eq!(new, r#"{"parent_image":"C:\\Program Files\\pedigree\\pedigree-run.exe","command_line":"pedigree-run claude"}"#);
 }
 
 /// The engine's verdict, or None for a cascade.

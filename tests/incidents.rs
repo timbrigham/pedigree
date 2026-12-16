@@ -1,10 +1,10 @@
 //! Synthetic incidents replayed against the draft policy, in enforce mode. These model the shapes of known bypasses;
 //! the real incident set (from earlier agent work and the demo sandbox) replaces them once recorded on the VM.
 
-use agentlock::{Engine, Policy, Start, Verdict};
+use pedigree::{Engine, Policy, Start, Verdict};
 
 const AGENT_SID: &str = "S-1-5-21-3207950906-1600682374-168516707-1002";
-const WRAPPER: &str = r"C:\Program Files\agentlock\agentlock-run.exe";
+const WRAPPER: &str = r"C:\Program Files\pedigree\pedigree-run.exe";
 const CLAUDE: &str = r"C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe";
 const BASH: &str = r"C:\Program Files\Git\bin\bash.exe";
 const GIT: &str = r"C:\Program Files\Git\cmd\git.exe";
@@ -161,7 +161,7 @@ fn unrelated_processes_are_out_of_scope() {
 fn reused_pid_does_not_inherit_scope() {
     let mut e = engine("enforce");
     session(&mut e);
-    e.handle(&agentlock::Event::Exit { pid: 20 });
+    e.handle(&pedigree::Event::Exit { pid: 20 });
     // An admin process now gets pid 20; its child is not in the agent tree.
     let mut s = start(20, 4000, Some(r"C:\Windows\explorer.exe"), r"C:\Windows\System32\cmd.exe", "cmd");
     s.sids = vec!["S-1-5-21-0-0-0-500".into()];
@@ -244,7 +244,7 @@ fn wrapper_is_the_only_entry_point() {
     // The task scheduler (svchost) starts the wrapper as the agent: the one sanctioned orphan (trace-attack2b).
     let mut e = engine("enforce");
     let svchost = r"C:\Windows\System32\svchost.exe";
-    let d = e.on_start(&start(5, 900, Some(svchost), WRAPPER, "agentlock-run claude -p x"));
+    let d = e.on_start(&start(5, 900, Some(svchost), WRAPPER, "pedigree-run claude -p x"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
     let d = e.on_start(&start(10, 5, Some(WRAPPER), CLAUDE, "claude -p x"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
@@ -288,7 +288,7 @@ fn every_claude_goes_through_the_wrapper() {
     let svchost = r"C:\Windows\System32\svchost.exe";
     session(&mut e);
     // A second wrapper, started from outside every tree while the first session runs: a second, separate session.
-    let d = e.on_start(&start(50, 900, Some(svchost), WRAPPER, "agentlock-run claude --version"));
+    let d = e.on_start(&start(50, 900, Some(svchost), WRAPPER, "pedigree-run claude --version"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
     let d = e.on_start(&start(51, 50, Some(WRAPPER), CLAUDE, "claude --version"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
@@ -296,7 +296,7 @@ fn every_claude_goes_through_the_wrapper() {
     let d = e.on_start(&start(52, 900, Some(svchost), CLAUDE, "claude --version"));
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
     // A session does not start the wrapper itself, and nothing in a session starts Claude.
-    let d = e.on_start(&start(53, 20, Some(BASH), WRAPPER, "agentlock-run claude"));
+    let d = e.on_start(&start(53, 20, Some(BASH), WRAPPER, "pedigree-run claude"));
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
     let d = e.on_start(&start(54, 20, Some(BASH), CLAUDE, "claude"));
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
@@ -307,7 +307,7 @@ fn the_wrapper_refuses_options_that_turn_off_permission_checks() {
     // D16: a session can start a second wrapped session through a task, and so chooses its options.
     let mut e = engine("enforce");
     let svchost = r"C:\Windows\System32\svchost.exe";
-    let d = e.on_start(&start(5, 900, Some(svchost), WRAPPER, "agentlock-run claude"));
+    let d = e.on_start(&start(5, 900, Some(svchost), WRAPPER, "pedigree-run claude"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
     for (pid, cmd) in [
         (10, "claude -p x --dangerously-skip-permissions"),

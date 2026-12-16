@@ -5,7 +5,7 @@
 //! The policy is policy/claude-code-enforce.toml: the draft in enforce mode with only the wrapper as a root. If the
 //! draft changes, these runs show what it decided then; re-run them on the VM to compare.
 
-use agentlock::{Engine, Event, Policy, Verdict};
+use pedigree::{recorded_line, Engine, Event, Policy, Verdict};
 use std::collections::BTreeSet;
 
 /// The draft, enforcing, with only the real wrapper as a root: what the live runs used.
@@ -14,7 +14,7 @@ fn enforce_text() -> String {
     let text = text.replacen("mode = \"audit\"", "mode = \"enforce\"", 1);
     let start = text.find("wrapper = [").unwrap();
     let end = start + text[start..].find(']').unwrap() + 1;
-    format!("{}wrapper = ['C:\\Program Files\\agentlock\\agentlock-run.exe']{}", &text[..start], &text[end..])
+    format!("{}wrapper = ['C:\\Program Files\\pedigree\\pedigree-run.exe']{}", &text[..start], &text[end..])
 }
 
 fn enforce_policy() -> Policy {
@@ -47,7 +47,7 @@ fn denied_replay(name: &str) -> BTreeSet<u32> {
         if line.is_empty() {
             continue;
         }
-        let ev: Event = serde_json::from_str(line).unwrap();
+        let ev: Event = serde_json::from_str(&recorded_line(line)).unwrap();
         if let (Some(d), Event::Start(s)) = (engine.handle(&ev), &ev) {
             if d.verdict == Verdict::Deny {
                 out.insert(s.pid);

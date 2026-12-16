@@ -1,4 +1,4 @@
-//! agentlock: a process-lineage policy engine for confining AI coding agents on Windows.
+//! pedigree: a process-lineage policy engine for confining AI coding agents on Windows.
 //!
 //! The policy names the programs an agent may use and the parent-to-child map between them, with argument rules on
 //! each program. The engine decides every process start in the agent's tree against it.
@@ -11,4 +11,4 @@ pub mod replay;
 
 pub use engine::{Decision, Engine, Event, Start, Verdict};
 pub use policy::Policy;
-pub use replay::{Outcome, Replay};
+pub use replay::{recorded_line, Outcome, Replay};

@@ -7,7 +7,7 @@
 //! A start whose parent was refused prints as CASCADE: enforcement would have prevented it, so the engine is not
 //! asked about it.
 
-use agentlock::{Engine, Event, Outcome, Policy, Replay, Verdict};
+use pedigree::{Engine, Event, Outcome, Policy, Replay, Verdict};
 use std::io::BufRead;
 
 fn main() {
@@ -35,7 +35,7 @@ fn main() {
         if t.is_empty() || t.starts_with('#') {
             continue;
         }
-        let ev: Event = serde_json::from_str(t).unwrap_or_else(|e| {
+        let ev: Event = serde_json::from_str(&pedigree::recorded_line(t)).unwrap_or_else(|e| {
             eprintln!("{}:{}: {e}", args[2], n + 1);
             std::process::exit(1);
         });

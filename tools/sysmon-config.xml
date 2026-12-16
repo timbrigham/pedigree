@@ -1,5 +1,5 @@
 <!--
-  Sysmon configuration for agentlock recording: process create (event 1) and process terminate (event 5) only, for
+  Sysmon configuration for pedigree recording: process create (event 1) and process terminate (event 5) only, for
   every process, with nothing excluded. Every other event type is off. Logging only; Sysmon blocks nothing here.
 -->
 <Sysmon schemaversion="4.90">

@@ -1,8 +1,8 @@
-//! agentlock-svc: the policy service. It connects to agentlock.sys, receives every process start and exit, decides each
+//! pedigree-svc: the policy service. It connects to pedigree.sys, receives every process start and exit, decides each
 //! start with the engine, and answers the driver.
 //!
-//! Usage: agentlock-svc <policy.toml> [--trace <file.jsonl>]
-//!        agentlock-svc --probe <pid>    (what the service would learn about a running process; no driver needed)
+//! Usage: pedigree-svc <policy.toml> [--trace <file.jsonl>]
+//!        pedigree-svc --probe <pid>    (what the service would learn about a running process; no driver needed)
 //!
 //! Run as SYSTEM or an administrator: the driver's port admits nothing else. It prints one line per decision in scope,
 //! like the replay tool. With --trace it also writes every start and exit it received, in the replay trace format, so
@@ -18,7 +18,7 @@
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("agentlock-svc runs only on Windows");
+    eprintln!("pedigree-svc runs only on Windows");
     std::process::exit(2);
 }
 
@@ -29,7 +29,7 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use agentlock::{Engine, Event, Policy, Start, Verdict};
+    use pedigree::{Engine, Event, Policy, Start, Verdict};
     use std::ffi::c_void;
     use std::io::Write;
     use std::ptr::{null, null_mut};
@@ -49,7 +49,7 @@ mod win {
     use windows_sys::Win32::System::Threading::{OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
 
     // Must match driver/protocol.h.
-    const PORT_NAME: &str = r"\AgentlockPort";
+    const PORT_NAME: &str = r"\PedigreePort";
     const KIND_START: u32 = 1;
     const KIND_EXIT: u32 = 2;
     const VERDICT_ALLOW: u32 = 0;
@@ -281,7 +281,7 @@ mod win {
         let mut port = null_mut();
         let hr = unsafe { FilterConnectCommunicationPort(wide(PORT_NAME).as_ptr(), 0, null(), 0, null(), &mut port) };
         if hr != 0 {
-            eprintln!("cannot connect to {PORT_NAME}: HRESULT {hr:#010x}. Is agentlock.sys loaded, and is this elevated?");
+            eprintln!("cannot connect to {PORT_NAME}: HRESULT {hr:#010x}. Is pedigree.sys loaded, and is this elevated?");
             std::process::exit(1);
         }
         let port = Handle(port);
@@ -348,7 +348,7 @@ mod win {
     }
 
     fn usage() -> ! {
-        eprintln!("usage: agentlock-svc <policy.toml> [--trace <file.jsonl>] | agentlock-svc --probe <pid>");
+        eprintln!("usage: pedigree-svc <policy.toml> [--trace <file.jsonl>] | pedigree-svc --probe <pid>");
         std::process::exit(2);
     }
 }
