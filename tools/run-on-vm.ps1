@@ -51,6 +51,8 @@ try {
         $w
     }
     Copy-Item $Steps -Destination "$work\steps.md" -ToSession $s
+    # Always convert with this repository's converter, not whatever copy the VM has.
+    Copy-Item (Join-Path $PSScriptRoot 'sysmon-to-trace.ps1') -Destination 'C:\agentlock\tools\' -ToSession $s
 
     $t0 = Invoke-Command -Session $s -ArgumentList $work, $prompt, $agent -ScriptBlock {
         param($work, $prompt, $agent)
