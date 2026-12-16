@@ -7,6 +7,8 @@ pub mod cmdline;
 pub mod engine;
 pub mod glob;
 pub mod policy;
+pub mod replay;
 
 pub use engine::{Decision, Engine, Event, Start, Verdict};
 pub use policy::Policy;
+pub use replay::{Outcome, Replay};

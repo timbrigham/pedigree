@@ -4,8 +4,10 @@
 //! --trees-only hides starts whose parent is not in an agent tree (the agent's own shells, before Claude starts).
 //! A trace has one JSON event per line: {"event":"start",...} or {"event":"exit","pid":N}. Lines starting with `#`
 //! and blank lines are skipped. Exit status is 0 if every line parsed.
+//! A start whose parent was refused prints as CASCADE: enforcement would have prevented it, so the engine is not
+//! asked about it.
 
-use agentlock::{Engine, Event, Policy, Verdict};
+use agentlock::{Engine, Event, Outcome, Policy, Replay, Verdict};
 use std::io::BufRead;
 
 fn main() {
@@ -25,7 +27,7 @@ fn main() {
         std::process::exit(2);
     });
 
-    let mut engine = Engine::new(policy);
+    let mut replay = Replay::new(Engine::new(policy));
     for (n, line) in std::io::BufReader::new(file).lines().enumerate() {
         let line = line.expect("read trace");
         // Windows PowerShell 5.1 writes UTF-8 with a byte-order mark.
@@ -37,19 +39,24 @@ fn main() {
             eprintln!("{}:{}: {e}", args[2], n + 1);
             std::process::exit(1);
         });
-        if let (Some(d), Event::Start(s)) = (engine.handle(&ev), &ev) {
-            if d.verdict == Verdict::OutOfScope || (trees_only && d.parent == "<untracked>") {
-                continue;
+        let (Some(out), Event::Start(s)) = (replay.handle(&ev), &ev) else { continue };
+        let (v, reason) = match out {
+            Outcome::Cascade { ppid, .. } => ("CASCADE", format!("parent {ppid} was refused")),
+            Outcome::Decided(d) => {
+                if d.verdict == Verdict::OutOfScope || (trees_only && d.parent == "<untracked>") {
+                    continue;
+                }
+                let v = match d.verdict {
+                    Verdict::Allow => "ALLOW",
+                    Verdict::Deny => "DENY ",
+                    Verdict::AuditDeny => "AUDIT",
+                    Verdict::OutOfScope => unreachable!(),
+                };
+                (v, d.reason)
             }
-            let v = match d.verdict {
-                Verdict::Allow => "ALLOW",
-                Verdict::Deny => "DENY ",
-                Verdict::AuditDeny => "AUDIT",
-                Verdict::OutOfScope => unreachable!(),
-            };
-            let cl: String = s.command_line.chars().take(160).collect();
-            let more = if s.command_line.chars().count() > 160 { "..." } else { "" };
-            println!("{v} pid {:>6}  {:<28} {cl}{more}", s.pid, d.reason);
-        }
+        };
+        let cl: String = s.command_line.chars().take(160).collect();
+        let more = if s.command_line.chars().count() > 160 { "..." } else { "" };
+        println!("{v} pid {:>6}  {:<28} {cl}{more}", s.pid, reason);
     }
 }

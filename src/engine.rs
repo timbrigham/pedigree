@@ -101,6 +101,11 @@ impl Engine {
         }
     }
 
+    /// Whether `image` is one of the policy's wrapper images, whose children start new agent trees.
+    pub fn is_wrapper(&self, image: &str) -> bool {
+        self.policy.wrapper.iter().any(|w| matches(w, image, true))
+    }
+
     pub fn on_start(&mut self, s: &Start) -> Decision {
         // A new process with a reused PID replaces whatever we had.
         self.tree.remove(&s.pid);
@@ -109,8 +114,7 @@ impl Engine {
         // an unknown program (audit mode), is the wrapper if its image matches.
         let parent_tracked = self.tree.get(&s.ppid).map(|n| n.program.clone());
         let parent_declared = parent_tracked.as_deref().is_some_and(|p| self.policy.program(p).is_some());
-        let from_wrapper = !parent_declared
-            && s.parent_image.as_deref().is_some_and(|pi| self.policy.wrapper.iter().any(|w| matches(w, pi, true)));
+        let from_wrapper = !parent_declared && s.parent_image.as_deref().is_some_and(|pi| self.is_wrapper(pi));
         let parent_tracked = if from_wrapper { None } else { parent_tracked };
         let as_agent = s.sids.iter().any(|sid| self.policy.agent_sids.iter().any(|a| a.eq_ignore_ascii_case(sid)));
 
