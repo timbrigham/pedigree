@@ -19,12 +19,21 @@
 
 .PARAMETER WrapperPath
   Path to pedigree-run.exe, built on the host with `cargo build --release`. Needed by the Wrapper step.
+
+.PARAMETER TrayPath
+  Path to pedigree-tray.exe, built on the host with `cargo build --release`. Needed by the Tray step.
+
+.PARAMETER Approvers
+  Local accounts that answer ask prompts (decisions D24): the Tray step starts the tray app when one of them signs in.
+  They must also be in the policy's [ask] approvers, by SID.
 #>
 param(
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets', 'Logging')]
-    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets', 'Logging'),
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Logging')]
+    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Logging'),
     [securestring]$AgentPassword,
-    [string]$WrapperPath = "$PSScriptRoot\pedigree-run.exe"
+    [string]$WrapperPath = "$PSScriptRoot\pedigree-run.exe",
+    [string]$TrayPath = "$PSScriptRoot\pedigree-tray.exe",
+    [string[]]$Approvers = @('TimAsAdmin', 'User')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -178,6 +187,23 @@ function Invoke-Secrets {
     New-Item -ItemType Directory -Force "$Root\tools" | Out-Null
     Copy-Item "$PSScriptRoot\plant-secrets.ps1", "$PSScriptRoot\canary-listener.ps1" "$Root\tools\" -Force
     & "$Root\tools\plant-secrets.ps1"
+}
+
+function Invoke-Tray {
+    # The approver's prompt app (D24), beside the wrapper where only administrators can write. Started at sign-in for
+    # each approver, in their own session; never for the agent, whom the service's pipe refuses anyway.
+    $dir = 'C:\Program Files\pedigree'
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    Copy-Item $TrayPath "$dir\pedigree-tray.exe" -Force
+    foreach ($a in $Approvers) {
+        $name = "pedigree-tray-$a"
+        Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+        $action = New-ScheduledTaskAction -Execute "$dir\pedigree-tray.exe"
+        $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:COMPUTERNAME\$a"
+        $principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$a" -LogonType Interactive -RunLevel Limited
+        $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries
+        Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Principal $principal -Settings $settings | Out-Null
+    }
 }
 
 function Invoke-Logging {

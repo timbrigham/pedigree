@@ -58,6 +58,12 @@ tracing to `C:\pedigree\live.jsonl`. Stopping the service makes the driver allow
 After `defender-on`, the wrapper was installed in `C:\Program Files\pedigree` and the agent was given the batch-logon
 right (the Wrapper step).
 
+On 2026-12-16 the tray app was installed beside it (the Tray step; decisions D24), with scheduled tasks
+`pedigree-tray-TimAsAdmin` and `pedigree-tray-User` that start it when either account signs in. pedigree-svc now also
+listens on `\\.\pipe\pedigree-ask` (its log's second line says so). Checked live over WinRM: the agent's account is
+refused the pipe ("Access to the path is denied"), TimAsAdmin is served. `tools/update-vm.ps1` replaces the tray app
+too, unless a copy is running.
+
 **Rename, 2026-12-16 (decisions D19).** The VM was set up under the old name and migrated in place: the old service
 task and driver (`agentlock`) were removed with their certificate, `C:\agentlock` became `C:\pedigree` with its contents
 kept, and the wrapper, driver, service and tasks were installed under the new names. A VM built from scratch with

@@ -7,7 +7,9 @@
   know, so a policy that uses a new key needs the new service first. Builds pedigree-svc in release mode, then over
   WinRM stops the scheduled task pedigree-svc, replaces C:\pedigree\driver\pedigree-svc.exe and
   claude-code-draft.toml, starts the task again, and waits until the service has connected to the driver. The driver
-  and the wrapper are not touched.
+  and the wrapper are not touched. The tray app (pedigree-tray.exe) is built too and replaces the one in
+  C:\Program Files\pedigree, if the Tray step of vm-setup.ps1 installed one; running copies are left alone and pick
+  up the new build at the approver's next sign-in.
 
 .PARAMETER Computer
   The VM's address.
@@ -24,7 +26,7 @@ foreach ($v in 'Computer', 'AdminCredential') {
 $repo = Split-Path $PSScriptRoot -Parent
 Push-Location $repo
 # Through cmd: Windows PowerShell treats a native program's progress on stderr as an error under 'Stop'.
-try { cmd /c 'cargo build --release --bin pedigree-svc 2>&1'; if ($LASTEXITCODE) { throw 'cargo build failed' } } finally { Pop-Location }
+try { cmd /c 'cargo build --release --bin pedigree-svc --bin pedigree-tray 2>&1'; if ($LASTEXITCODE) { throw 'cargo build failed' } } finally { Pop-Location }
 
 $s = New-PSSession -ComputerName $Computer -Credential (Import-Clixml $AdminCredential)
 try {
@@ -39,6 +41,15 @@ try {
     }
     Copy-Item (Join-Path $repo 'target\release\pedigree-svc.exe') -Destination 'C:\pedigree\driver\' -ToSession $s
     Copy-Item (Join-Path $repo 'policy\claude-code-draft.toml') -Destination 'C:\pedigree\driver\' -ToSession $s
+    $trayInstalled = Invoke-Command -Session $s -ScriptBlock { Test-Path 'C:\Program Files\pedigree\pedigree-tray.exe' }
+    if ($trayInstalled) {
+        # A running tray app holds its file open, and then it is not replaced.
+        try {
+            Copy-Item (Join-Path $repo 'target\release\pedigree-tray.exe') -Destination 'C:\Program Files\pedigree\' -ToSession $s
+        } catch {
+            Write-Warning "pedigree-tray.exe is in use on the VM and was not replaced: $_"
+        }
+    }
     Invoke-Command -Session $s -ScriptBlock {
         # The task's own command line names the policy and the log; read the log from it.
         $log = ((Get-ScheduledTask pedigree-svc).Actions[0].Arguments -split '> ')[1] -replace ' 2>&1$', ''
