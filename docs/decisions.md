@@ -68,3 +68,10 @@ now built from Sysmon recordings of real sessions, replayed in audit mode until 
 Claude starts `powershell.exe -EncodedCommand` for its own command parser. Denying encoded PowerShell everywhere
 would break Claude, and allowing it everywhere would open a bypass. An edge can therefore carry its own argument rules,
 which replace the child program's rules for that edge.
+
+## D10. No dependence on antivirus; results are measured with Defender off (2026-12-15)
+
+In trace-attack1, Defender's command-line signatures refused one step (findings F8). Many machines run a different
+product instead, such as CrowdStrike, and Defender then sits in passive mode. That product's rules are not ours to
+count on. agentlock must stop each incident by itself. The primary results column is measured with Defender's
+real-time protection off. Defender's own catches are recorded as a separate layer, never as a result of ours.
