@@ -474,3 +474,23 @@ fn an_untracked_wrapper_still_refuses_bypass_options() {
     let d = e.on_start(&start(12, 1, Some(WRAPPER), CLAUDE, "claude -p hello"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
 }
+
+#[test]
+fn fourth_review_routes_are_denied() {
+    // D23: a setting written under another section and renamed into place, a credential helper by URL, askPass,
+    // receive-pack run directly, and Claude's agent definitions passed to the wrapper as JSON.
+    let mut e = engine("enforce");
+    session(&mut e);
+    for cmd in [
+        "git config --rename-section foo core",
+        "git -c credential.https://example.com.helper=!x fetch",
+        "git -c core.askPass=x.exe fetch",
+        "git receive-pack ../remote.git",
+    ] {
+        let d = e.on_start(&start(31, 20, Some(BASH), GIT, cmd));
+        assert_eq!(d.verdict, Verdict::Deny, "{cmd}");
+    }
+    let mut e = engine("enforce");
+    let d = e.on_start(&start(10, 1, Some(WRAPPER), CLAUDE, r#"claude -p x --agents "{\"r\":{\"permissionMode\":\"bypassPermissions\"}}""#));
+    assert_eq!(d.verdict, Verdict::Deny);
+}

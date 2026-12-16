@@ -254,3 +254,16 @@ Not closed, and listed in the README as known gaps: spellings the deny rules do 
 What pedigree is for, stated in the README: it stops an agent's named commands and the programs it has no reason to
 start, wherever in its tree they are started. It is not a cage for an agent that is working to get out: its argument
 rules list forms, and an allowed interpreter can do the same damage without starting anything.
+
+## D23. Four more routes closed, and argument rules called what they are (2026-12-16)
+
+A fourth review found more (findings F36). Refused now: `git config --rename-section`, which moves a harmless-looking
+section into `core` or `include`; every `credential.*` setting, which covers helpers set per URL; `core.askPass`;
+`git receive-pack` run as a git command; and the wrapper's `--agents` option, whose JSON can spell
+`bypassPermissions` with an escape. Not closed: `git-receive-pack.exe` started from a shell, because an ordinary push to
+a local path starts it the same way.
+
+Four reviews in a row found spellings the argument rules did not list. That is what deny rules on arguments are: a
+speed bump that stops the obvious and the careless. The README says so at the top. What stops a destructive push is
+on the server (branch protection, a pre-receive hook); what pedigree adds is that the agent cannot reach for a program
+it has no edge to, however deep in its tree.

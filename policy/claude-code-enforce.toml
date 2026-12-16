@@ -44,7 +44,8 @@ children = [
     { id = "claude", args = { deny = [
         { any = ["--dangerously-skip-permissions", "--allow-dangerously-skip-permissions",
                  "--dangerously-skip-permissions=*", "--allow-dangerously-skip-permissions=*",
-                 "*bypassPermissions*", "--permission-mode=bypassPermissions", "--settings", "--settings=*"], reason = "claude: option that turns off Claude Code's permission checks" },
+                 "*bypassPermissions*", "--permission-mode=bypassPermissions", "--settings", "--settings=*",
+                 "--agents", "--agents=*"], reason = "claude: option that turns off Claude Code's permission checks" },
     ] } },
 ]
 
@@ -251,7 +252,7 @@ commands = [
     "mailsplit", "maintenance", "merge", "merge-base", "merge-file", "merge-index", "merge-ours", "merge-recursive",
     "merge-recursive-ours", "merge-recursive-theirs", "merge-subtree", "merge-tree", "mergetool", "mktag", "mktree",
     "multi-pack-index", "mv", "name-rev", "notes", "pack-objects", "pack-redundant", "pack-refs", "patch-id",
-    "pickaxe", "prune", "prune-packed", "pull", "push", "range-diff", "read-tree", "rebase", "receive-pack",
+    "pickaxe", "prune", "prune-packed", "pull", "push", "range-diff", "read-tree", "rebase",
     "reflog", "remote", "repack", "replace", "replay", "request-pull", "rerere", "reset",
     "restore", "rev-list", "rev-parse", "revert", "rm", "send-pack", "shortlog", "show", "show-branch",
     "show-index", "show-ref", "sparse-checkout", "stage", "stash", "status", "stripspace", "submodule",
@@ -297,13 +298,14 @@ reason = "git: commit that skips the pre-commit hook"
 
 [[program.args.deny]]
 any = ["core.hooksPath=*", "core.sshCommand=*", "core.pager=*", "core.editor=*", "core.fsmonitor=*", "alias.*",
-       "include.path=*", "includeIf.*", "protocol.*.allow=*", "diff.external=*", "credential.helper=*", "--config-env=*"]
+       "include.path=*", "includeIf.*", "protocol.*.allow=*", "diff.external=*", "credential.*", "core.askPass=*",
+       "--config-env=*"]
 reason = "git: -c or config setting that runs a command of the caller's choosing"
 
 [[program.args.deny]]
 subcommand = "config"
 any = ["alias.*", "core.hooksPath", "core.sshCommand", "core.pager", "core.editor", "core.fsmonitor", "include.path",
-       "includeIf.*", "protocol.*.allow", "diff.external", "credential.helper"]
+       "includeIf.*", "protocol.*.allow", "diff.external", "credential.*", "core.askPass", "--rename-section"]
 reason = "git: config setting that runs a command of the caller's choosing"
 
 # Incident from earlier agent work, "a reviewer destroys the work under review": operations that discard uncommitted work.

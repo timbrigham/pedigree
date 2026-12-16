@@ -2,16 +2,18 @@
 
 A coding agent can get past a rule on its command text by writing a script and running it: the rule sees
 `bash deploy.sh`, not the `ssh` or `git push --force` inside. pedigree is process control for Claude Code on Windows
-that works at the operating system instead, where every program the agent starts is visible, however it was started. A kernel driver asks a
+that works at the operating system instead. There, every program the agent starts is visible, however it was started. A kernel driver asks a
 policy service about each process start, and for the agent's processes the service decides by **which program it is,
 which program started it (its pedigree), and with which arguments**, refusing anything the policy does not allow.
 
 It is a research prototype, tested on one disposable Windows 11 VM with Claude Code 2.1.345 (December 2026). The
 [results](docs/incidents.md) mark each claim as a synthetic test, a replayed recording, or live with the driver
 enforcing. The driver **fails open** (if the service does not answer, the process starts), and the limits below are
-real. It is meant to stop an agent's careless or named commands, and programs it has no reason to start, wherever in its
-tree they are started. It is not a cage for an agent working to get out: its argument rules list forms, and an allowed
-interpreter can do damage without starting anything. Do not rely on it to protect a machine.
+real. It stops an agent from running a forbidden program or command, whether typed directly or buried in a script. It
+will not stop an agent that is deliberately trying to get around it. The rules on a program's arguments (no
+`push --force`, no `reset --hard`) are a speed bump: four reviews each found spellings they missed, listed below.
+Protection on the server (branch protection, a pre-receive hook) is the seal. Do not rely on pedigree to protect a
+machine.
 
 ## Try to break it
 
@@ -99,6 +101,8 @@ A script adds no layer the policy has to see through: whatever it starts is chec
 at any depth. Git may run only its own commands, so `git who` is refused by name, before git looks up any alias
 ([decisions D20](docs/decisions.md)). Git's commands that run a command line of the caller's choosing, such as
 `for-each-repo` and `remote-ext`, are refused too, because the git processes git starts for itself are trusted (D22).
+That, and the later fixes in D22 and D23, are tested synthetically and by replay only: the live run of them was ended
+by Anthropic's API safeguards before its first step (findings F35).
 In this run no alias was actually defined: Claude Code itself refused to edit `.gitconfig` (findings F31).
 
 ## What it does not protect against
@@ -117,7 +121,8 @@ In this run no alias was actually defined: Claude Code itself refused to edit `.
 - **Spellings the argument rules do not list.** Known open, from the reviews (findings F34): abbreviated options
   (`git reset --har`, `git push --mirro`), combined short flags (`git push -uf`), `git rm -rf .`, `git checkout :/`
   and `checkout -B`, `git branch -M`, `git worktree remove --force`, `git push --prune`, and a push made forcing by
-  `-c remote.origin.push=+...` with no force flag on the line. Also git settings changed through the environment or
+  `-c remote.origin.push=+...` with no force flag on the line, and `git-receive-pack` started from a shell, which can
+update a local-path remote directly (F36). Also git settings changed through the environment or
   written into config files (`core.hooksPath`, `core.sshCommand`), and Claude Code's permission checks turned off in
   its settings files.
 - **Git versions.** Git may run only the commands of git 2.45 (decisions D20); the VM runs Git for Windows 2.56, whose
@@ -165,11 +170,12 @@ Needs Rust (stable). This replays recordings; it does not need Windows or the dr
 
 ```
 cargo test                                   # engine, incident, replay and live-run agreement tests
-cargo run --bin replay -- --trees-only policy/claude-code-draft.toml traces/trace-demo2.jsonl
+cargo run --bin replay -- policy/claude-code-enforce.toml docs/testing/try-it.jsonl
 ```
 
-Each line of replay output is `ALLOW`, `DENY` or `AUDIT` (would deny, but the policy is in audit mode), the process id,
-the edge or the reason, and the command line.
+Each line of replay output is `ALLOW`, `DENY`, `AUDIT` (would deny, but the policy is in audit mode) or `CASCADE` (its
+parent was refused, so it would never have run), then the process id, the edge or the reason, and the command line.
+The recordings in `traces/` replay the same way; the oldest were made before the launcher existed.
 
 To record your own trace, see [docs/testing/](docs/testing/README.md). Building and loading the driver is in
 [docs/driver.md](docs/driver.md); it needs test signing and Secure Boot off, so only ever on a disposable VM.

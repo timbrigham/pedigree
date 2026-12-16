@@ -473,3 +473,14 @@ session ended with an API error: Anthropic's real-time cyber safeguards flagged 
 ran, nothing was refused, and Claude wrote no report (the launcher exited 1). The steps were not reworded to get past
 the safeguard. D22's fixes are therefore tested synthetically and by replay only (findings F34). That Claude Code's
 provider may stop a session like this is itself a layer in front of pedigree, and not one pedigree relies on.
+
+## F36. A fourth review found more spellings, and one route to the server side
+
+By replay against the enforce policy: `git config x.path <file>` then `git config --rename-section x include` loads a
+config file, and the same with `core` sets `core.hooksPath`; `-c credential.<url>.helper=` slipped past the
+`credential.helper` pattern; `core.askPass` was unlisted; `git receive-pack <path>` was on the command list, and
+update commands written to it can delete or force-update a branch of a local-path remote (not tried on a real
+repository); and the wrapper's `--agents` option takes JSON, in which `\u0050` spells the P of
+`bypassPermissions` past the `*bypassPermissions*` pattern (whether Claude Code honours a permission mode there was
+not checked). Closed by decisions D23 except `git-receive-pack.exe` from a shell. No recorded trace replays
+differently.
