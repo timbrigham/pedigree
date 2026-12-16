@@ -149,3 +149,11 @@ fn full_length_command_lines_live() {
     // refused. The longest start was Claude Code's command parser at 28041 characters (findings F27).
     assert_eq!(agree("long2-live", &[]), 0);
 }
+
+#[test]
+fn renamed_build_live() {
+    // The attack1 steps again after the rename (decisions D19), on the renamed wrapper, driver and service: every step
+    // refused, and the replay agrees with every live refusal: 16 of the agent's, as in attack1-live, and 13 of Windows'
+    // own helpers started as the agent in its Remote Desktop session (findings F29).
+    assert_eq!(agree("attack1-pedigree", &[]), 29);
+}
