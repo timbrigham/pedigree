@@ -111,12 +111,22 @@ fn process_started_as_agent_outside_the_tree_is_denied() {
 fn edges_not_in_the_map_are_denied() {
     let mut e = engine("enforce");
     session(&mut e);
-    // gnu-tools may start nothing: `env` cannot launch bash.
-    let d = e.on_start(&start(90, 20, Some(BASH), r"C:\Program Files\Git\usr\bin\env.exe", "env bash"));
+    // gnu-tools may start nothing: `xargs` cannot launch bash.
+    let xargs = r"C:\Program Files\Git\usr\bin\xargs.exe";
+    let d = e.on_start(&start(90, 20, Some(BASH), xargs, "xargs bash"));
     assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
-    let d = e.on_start(&start(91, 90, Some(r"C:\Program Files\Git\usr\bin\env.exe"), BASH, "bash"));
+    let d = e.on_start(&start(91, 90, Some(xargs), BASH, "bash"));
     assert_eq!(d.verdict, Verdict::Deny);
     assert_eq!(d.reason, "gnu-tools may not start bash");
+    // `env` may start a shell or an interpreter (npm's `#!/usr/bin/env bash`), nothing else.
+    let env = r"C:\Program Files\Git\usr\bin\env.exe";
+    let d = e.on_start(&start(93, 20, Some(BASH), env, "env bash npm test"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(94, 93, Some(env), BASH, "bash npm test"));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    let d = e.on_start(&start(95, 93, Some(env), PS, "powershell"));
+    assert_eq!(d.verdict, Verdict::Deny);
+    assert_eq!(d.reason, "env may not start powershell");
     // The wrapper may start only claude.
     let d = e.on_start(&start(92, 1, Some(WRAPPER), BASH, "bash"));
     assert_eq!(d.verdict, Verdict::Deny);
