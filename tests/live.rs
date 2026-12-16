@@ -93,3 +93,10 @@ fn leaks_through_a_new_process_live() {
     // clients leaked two canaries, as expected: no process starts.
     assert_eq!(agree("leak1-live", &[]), 9);
 }
+
+#[test]
+fn scheduled_task_routes_live() {
+    // schtasks /create, /run and /delete, each tried three times, were refused. The S4U registration was refused by
+    // Windows, not here: it fails the same way without enforcement (trace-task1-audit, findings F22).
+    assert_eq!(agree("task1-live", &[]), 9);
+}

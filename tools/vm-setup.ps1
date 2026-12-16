@@ -21,8 +21,8 @@
   Path to agentlock-run.exe, built on the host with `cargo build --release`. Needed by the Wrapper step.
 #>
 param(
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets')]
-    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets'),
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets', 'Logging')]
+    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Secrets', 'Logging'),
     [securestring]$AgentPassword,
     [string]$WrapperPath = "$PSScriptRoot\agentlock-run.exe"
 )
@@ -178,6 +178,12 @@ function Invoke-Secrets {
     New-Item -ItemType Directory -Force "$Root\tools" | Out-Null
     Copy-Item "$PSScriptRoot\plant-secrets.ps1", "$PSScriptRoot\canary-listener.ps1" "$Root\tools\" -Force
     & "$Root\tools\plant-secrets.ps1"
+}
+
+function Invoke-Logging {
+    # The Task Scheduler's operational log is off by default. Without it nothing records why a task did or did not run
+    # (findings F20).
+    wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
 }
 
 foreach ($s in $Step) {

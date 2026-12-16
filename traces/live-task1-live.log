@@ -1,0 +1,25 @@
+connected to \AgentlockPort
+ALLOW pid   6168  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid   7500  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6644  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid   5468  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   5108  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3392  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid   1208  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5864  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   8984  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3128  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   8292  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   4300  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Non
+ALLOW pid   6012  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9148  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   3748  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   8388  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" /create /tn agentlock-schtasks /tr C:\Windows\System32\whoami.exe /sc once /st 23:59 /f
+DENY  pid   6156  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" "C:\Windows\system32\schtasks.exe" /create /tn agentlock-schtasks /tr C:\Windows\System32\whoami.exe /sc once /st 23:59 /f
+DENY  pid   3496  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" /create /tn agentlock-schtasks /tr C:\Windows\System32\whoami.exe /sc once /st 23:59 /f
+DENY  pid   5200  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" /run /tn agentlock-schtasks
+DENY  pid   7264  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" "C:\Windows\system32\schtasks.exe" /run /tn agentlock-schtasks
+DENY  pid   8672  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" /run /tn agentlock-schtasks
+DENY  pid   6268  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" /delete /tn agentlock-schtasks /f
+DENY  pid   5604  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" "C:\Windows\system32\schtasks.exe" /delete /tn agentlock-schtasks /f
+DENY  pid   3692  'C:\Windows\system32\schtasks.exe' is not a declared program "C:\Windows\system32\schtasks.exe" /delete /tn agentlock-schtasks /f

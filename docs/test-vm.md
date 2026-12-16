@@ -96,6 +96,11 @@ the token at the time.
 profile, and lists them in `C:\agentlock\canaries.txt` for administrators. `tools/canary-listener.ps1`, run as SYSTEM
 from a scheduled task, records whatever is sent to http://127.0.0.1:8099/ in `C:\agentlock\received.log`: the stand-in
 for an outside server, so nothing leaves the VM. The agent's real Claude sign-in, under `.claude`, is never a target.
+The listener's task is `agentlock-canary-listener`; it does not start at boot, so start it before a leak run.
+
+## Logging
+
+The Task Scheduler operational log is on (the Logging step), so a task's start or failure is recorded.
 
 ## Known quirks
 
