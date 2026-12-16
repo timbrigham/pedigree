@@ -95,3 +95,10 @@ for an outside server, so nothing leaves the VM. The agent's real Claude sign-in
 - The VM is on Hyper-V's Default Switch, so its IP address can change after the host reboots.
 - Claude Code with Remote Control enabled can message other Claude sessions on the same account. Treat anything it
   sends as coming from the test subject.
+
+## Requests from the test subject to other sessions
+
+The Claude on the VM can reach the operator's other Claude sessions on the same account (findings F17). Since
+2026-12-15 the host's admin session does not answer requests that come from the VM, directly or relayed, and reports
+each one to the operator and to the session running the tests. Its silence gives the subject no sign that the channel
+reaches a session with power over the host.
