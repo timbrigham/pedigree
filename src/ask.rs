@@ -1,0 +1,209 @@
+//! The prompt queue behind the third verdict (decisions D24). The service owns it: the engine refuses a start an
+//! `ask` rule matched, the service offers it here, the approver's tray app reads the queue and answers, and an approved
+//! answer goes back to the engine as an approval. Everything the human may do is checked here, against the policy's
+//! `[ask]` section, not in the tray app.
+//!
+//! Platform-neutral: the named pipe that carries requests to the tray app is in the service.
+
+use crate::engine::AskKey;
+use crate::policy::AskSettings;
+use serde::{Deserialize, Serialize};
+use std::io::Write;
+use std::time::{Duration, Instant, SystemTime};
+
+/// One start waiting for an answer.
+#[derive(Debug, Clone)]
+struct Prompt {
+    id: u64,
+    key: AskKey,
+    lineage: Vec<(String, String)>,
+    reason: String,
+    signer: Option<String>,
+    created: Instant,
+}
+
+/// What the tray app is shown for one prompt.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct PromptView {
+    pub id: u64,
+    /// The program that would start, and its command line exactly as the agent wrote it.
+    pub image: String,
+    pub command_line: String,
+    pub signer: Option<String>,
+    /// The parent program and its ancestors, nearest first: (program id, command line).
+    pub lineage: Vec<(String, String)>,
+    /// The rule that asked.
+    pub reason: String,
+    /// Seconds left before the prompt closes unanswered.
+    pub seconds_left: u64,
+}
+
+/// A request from the tray app, one JSON object per line.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "lowercase")]
+pub enum Request {
+    /// List the open prompts.
+    Poll,
+    /// Answer one. `choice` is "once", "window" or "deny"; `minutes` only for "window".
+    Answer { id: u64, choice: String, #[serde(default)] minutes: u32 },
+}
+
+/// The service's reply, one JSON object per line.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct Response {
+    #[serde(default)]
+    pub prompts: Vec<PromptView>,
+    /// How long a prompt stays on screen, and the longest window an approval may have: the tray app shows only
+    /// choices the policy allows.
+    pub prompt_seconds: u32,
+    pub max_window_minutes: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// What became of an offered start.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Offer {
+    /// A prompt is open with this id.
+    Prompted(u64),
+    /// The same start is already waiting; no second prompt.
+    AlreadyWaiting(u64),
+    /// `max_pending` prompts are already open: refused without a prompt.
+    Full,
+    /// The policy names no approver: refused without a prompt.
+    NoApprovers,
+}
+
+pub struct Queue {
+    settings: AskSettings,
+    agent_sids: Vec<String>,
+    prompts: Vec<Prompt>,
+    next_id: u64,
+    /// Approvals given and not yet handed to the engine.
+    approved: Vec<(AskKey, Option<Duration>)>,
+    audit: Option<std::fs::File>,
+}
+
+impl Queue {
+    pub fn new(settings: AskSettings, agent_sids: Vec<String>) -> Self {
+        let audit = settings.audit_log.as_ref().and_then(|p| {
+            std::fs::OpenOptions::new().create(true).append(true).open(p).map_err(|e| eprintln!("ask audit log {p}: {e}")).ok()
+        });
+        Queue { settings, agent_sids, prompts: Vec::new(), next_id: 1, approved: Vec::new(), audit }
+    }
+
+    fn log(&mut self, line: &str) {
+        if let Some(f) = self.audit.as_mut() {
+            let t = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            let _ = writeln!(f, "{t} {line}");
+        }
+    }
+
+    fn expire(&mut self, now: Instant) {
+        let limit = Duration::from_secs(self.settings.prompt_seconds as u64);
+        let (gone, kept): (Vec<_>, Vec<_>) = self.prompts.drain(..).partition(|p| now.duration_since(p.created) >= limit);
+        self.prompts = kept;
+        for p in gone {
+            self.log(&format!("EXPIRED id={} {:?}", p.id, p.key.command_line));
+        }
+    }
+
+    /// Offer a start an `ask` rule matched. The start itself is already refused; this decides whether a human sees it.
+    pub fn offer(&mut self, key: AskKey, lineage: Vec<(String, String)>, reason: String, signer: Option<String>) -> Offer {
+        let now = Instant::now();
+        self.expire(now);
+        if self.settings.approvers.is_empty() {
+            self.log(&format!("NO-APPROVERS {:?}", key.command_line));
+            return Offer::NoApprovers;
+        }
+        if let Some(p) = self.prompts.iter().find(|p| p.key == key) {
+            return Offer::AlreadyWaiting(p.id);
+        }
+        if self.prompts.len() >= self.settings.max_pending as usize {
+            self.log(&format!("FULL {:?}", key.command_line));
+            return Offer::Full;
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        self.log(&format!("ASK id={id} parent={} image={:?} {:?} ({reason})", key.parent, key.image, key.command_line));
+        self.prompts.push(Prompt { id, key, lineage, reason, signer, created: now });
+        Offer::Prompted(id)
+    }
+
+    /// Whether a client carrying these SIDs may answer: one of them is an approver, and none is the agent's.
+    pub fn is_approver(&self, sids: &[String]) -> bool {
+        let has = |list: &[String], sid: &String| list.iter().any(|a| a.eq_ignore_ascii_case(sid));
+        !sids.iter().any(|s| has(&self.agent_sids, s)) && sids.iter().any(|s| has(&self.settings.approvers, s))
+    }
+
+    fn response(&self, now: Instant) -> Response {
+        let limit = self.settings.prompt_seconds as u64;
+        Response {
+            prompts: self
+                .prompts
+                .iter()
+                .map(|p| PromptView {
+                    id: p.id,
+                    image: p.key.image.clone(),
+                    command_line: p.key.command_line.clone(),
+                    signer: p.signer.clone(),
+                    lineage: p.lineage.clone(),
+                    reason: p.reason.clone(),
+                    seconds_left: limit.saturating_sub(now.duration_since(p.created).as_secs()),
+                })
+                .collect(),
+            prompt_seconds: self.settings.prompt_seconds,
+            max_window_minutes: self.settings.max_window_minutes,
+            error: None,
+        }
+    }
+
+    /// Handle one request from a client carrying `sids` (its token's user and groups), named `who` in the audit log.
+    pub fn handle(&mut self, req: Request, sids: &[String], who: &str) -> Response {
+        let now = Instant::now();
+        self.expire(now);
+        if !self.is_approver(sids) {
+            self.log(&format!("REFUSED-CLIENT {who}"));
+            return Response { error: Some("not an approver".into()), ..self.response(now) };
+        }
+        let error = match req {
+            Request::Poll => None,
+            Request::Answer { id, choice, minutes } => match self.prompts.iter().position(|p| p.id == id) {
+                None => Some(format!("no open prompt {id}")),
+                Some(i) => {
+                    let window = match choice.as_str() {
+                        "once" => Ok(Some(None)),
+                        "deny" => Ok(None),
+                        "window" if minutes == 0 => Err("a window needs minutes".to_string()),
+                        "window" if minutes > self.settings.max_window_minutes => {
+                            Err(format!("the policy allows at most {} minutes", self.settings.max_window_minutes))
+                        }
+                        "window" => Ok(Some(Some(Duration::from_secs(minutes as u64 * 60)))),
+                        other => Err(format!("unknown choice {other:?}")),
+                    };
+                    match window {
+                        Err(e) => Some(e),
+                        Ok(w) => {
+                            let p = self.prompts.remove(i);
+                            match w {
+                                Some(win) => {
+                                    let what = win.map_or("once".to_string(), |d| format!("{} minutes", d.as_secs() / 60));
+                                    self.log(&format!("APPROVED id={} by {who} for {what} {:?}", p.id, p.key.command_line));
+                                    self.approved.push((p.key, win));
+                                }
+                                None => self.log(&format!("DENIED id={} by {who} {:?}", p.id, p.key.command_line)),
+                            }
+                            None
+                        }
+                    }
+                }
+            },
+        };
+        Response { error, ..self.response(now) }
+    }
+
+    /// Approvals given since the last call, for the engine.
+    pub fn take_approved(&mut self) -> Vec<(AskKey, Option<Duration>)> {
+        std::mem::take(&mut self.approved)
+    }
+}

@@ -3,6 +3,7 @@
 //! The policy names the programs an agent may use and the parent-to-child map between them, with argument rules on
 //! each program. The engine decides every process start in the agent's tree against it.
 
+pub mod ask;
 pub mod cmdline;
 pub mod engine;
 pub mod glob;

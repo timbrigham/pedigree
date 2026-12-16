@@ -137,3 +137,103 @@ fn the_ask_settings_load() {
     assert_eq!(p.ask.prompt_seconds, 120);
     assert_eq!(p.ask.max_pending, 3);
 }
+
+mod queue {
+    use pedigree::ask::{Offer, Queue, Request};
+    use pedigree::policy::AskSettings;
+    use pedigree::{AskKey, Start};
+    use std::time::Duration;
+
+    const APPROVER: &str = "S-1-5-21-1-2-3-1001";
+    const AGENT: &str = "S-1-5-21-1-2-3-1002";
+
+    fn settings() -> AskSettings {
+        AskSettings { approvers: vec![APPROVER.into()], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None }
+    }
+
+    fn key(cmd: &str) -> AskKey {
+        let s = Start { pid: 1, ppid: 0, image: r"C:\git.exe".into(), parent_image: None, command_line: cmd.into(), sids: vec![], signer: None, truncated: false };
+        AskKey::new(&s, "bash")
+    }
+
+    fn q() -> Queue {
+        Queue::new(settings(), vec![AGENT.into()])
+    }
+
+    #[test]
+    fn only_an_approver_who_is_not_the_agent_may_answer() {
+        let q = q();
+        assert!(q.is_approver(&[APPROVER.into()]));
+        assert!(!q.is_approver(&["S-1-5-32-545".into()]), "an ordinary user is not an approver");
+        assert!(!q.is_approver(&[APPROVER.into(), AGENT.into()]), "a token carrying the agent's SID never answers");
+    }
+
+    #[test]
+    fn the_agent_cannot_read_or_answer_prompts() {
+        let mut q = q();
+        let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
+        let r = q.handle(Request::Poll, &[AGENT.into()], "agent");
+        assert!(r.error.is_some());
+        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[AGENT.into()], "agent");
+        assert!(r.error.is_some());
+        assert!(q.take_approved().is_empty());
+    }
+
+    #[test]
+    fn an_approver_sees_the_prompt_and_approves_it_once() {
+        let mut q = q();
+        let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![("bash".into(), "bash ./deploy.sh".into())], "unlisted option".into(), None) else { panic!() };
+        let r = q.handle(Request::Poll, &[APPROVER.into()], "tim");
+        assert_eq!(r.prompts.len(), 1);
+        assert_eq!(r.prompts[0].command_line, "git push --prune");
+        assert_eq!(r.prompts[0].lineage[0].1, "bash ./deploy.sh");
+        assert_eq!(r.max_window_minutes, 10);
+        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim");
+        assert!(r.error.is_none(), "{:?}", r.error);
+        assert!(r.prompts.is_empty());
+        assert_eq!(q.take_approved(), vec![(key("git push --prune"), None)]);
+    }
+
+    #[test]
+    fn a_window_longer_than_the_policy_allows_is_refused() {
+        let mut q = q();
+        let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
+        let r = q.handle(Request::Answer { id, choice: "window".into(), minutes: 60 }, &[APPROVER.into()], "tim");
+        assert!(r.error.is_some());
+        let r = q.handle(Request::Answer { id, choice: "window".into(), minutes: 10 }, &[APPROVER.into()], "tim");
+        assert!(r.error.is_none());
+        assert_eq!(q.take_approved(), vec![(key("git push --prune"), Some(Duration::from_secs(600)))]);
+    }
+
+    #[test]
+    fn deny_closes_the_prompt_and_approves_nothing() {
+        let mut q = q();
+        let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
+        q.handle(Request::Answer { id, choice: "deny".into(), minutes: 0 }, &[APPROVER.into()], "tim");
+        assert!(q.take_approved().is_empty());
+        assert!(q.handle(Request::Poll, &[APPROVER.into()], "tim").prompts.is_empty());
+    }
+
+    #[test]
+    fn the_agent_cannot_bury_the_human_in_prompts() {
+        let mut q = q();
+        assert!(matches!(q.offer(key("a"), vec![], "r".into(), None), Offer::Prompted(_)));
+        assert!(matches!(q.offer(key("a"), vec![], "r".into(), None), Offer::AlreadyWaiting(_)), "a retry does not add a prompt");
+        assert!(matches!(q.offer(key("b"), vec![], "r".into(), None), Offer::Prompted(_)));
+        assert_eq!(q.offer(key("c"), vec![], "r".into(), None), Offer::Full);
+    }
+
+    #[test]
+    fn prompts_close_when_their_time_is_up() {
+        let mut q = Queue::new(AskSettings { prompt_seconds: 0, ..settings() }, vec![AGENT.into()]);
+        let Offer::Prompted(id) = q.offer(key("a"), vec![], "r".into(), None) else { panic!() };
+        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim");
+        assert!(r.error.is_some(), "an expired prompt cannot be approved");
+    }
+
+    #[test]
+    fn with_no_approvers_nothing_is_prompted() {
+        let mut q = Queue::new(AskSettings { approvers: vec![], ..settings() }, vec![AGENT.into()]);
+        assert_eq!(q.offer(key("a"), vec![], "r".into(), None), Offer::NoApprovers);
+    }
+}
