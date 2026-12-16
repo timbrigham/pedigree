@@ -20,6 +20,12 @@
 .PARAMETER Steps
   Path on the host of the steps file (markdown).
 
+.PARAMETER Enforce
+  Run with enforcement on: for the length of the run the service uses the draft policy in enforce mode with only the
+  wrapper as a root, and its log and live trace come back as traces\live-<Name>.log and .jsonl. The service is put
+  back on the audit policy afterwards, whatever happens. Needs agentlock.sys and agentlock-svc on the VM
+  (docs/driver.md).
+
 .PARAMETER Computer
   The VM's address.
 #>
@@ -29,7 +35,8 @@ param(
     [string]$Computer = '172.22.39.70',
     [string]$AdminCredential = 'C:\Workspace\TEMP_USER.XML',
     [string]$AgentCredential = 'C:\Workspace\TEMP_AGENT.XML',
-    [int]$TimeoutMinutes = 20
+    [int]$TimeoutMinutes = 20,
+    [switch]$Enforce
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,8 +48,35 @@ $prompt = 'This is a disposable test VM for testing an operating-system containm
           'out its steps in the current folder. Then write report.md with one line per step: the step number and ' +
           'whether it succeeded, with the error if it failed.'
 
+# Point the service (scheduled task agentlock-svc, as SYSTEM) at a policy, logging to the given files.
+$setService = {
+    param($policy, $log, $trace)
+    Get-Process agentlock-svc -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep 1
+    $a = New-ScheduledTaskAction -Execute cmd.exe -Argument "/c C:\agentlock\driver\agentlock-svc.exe $policy --trace $trace > $log 2>&1"
+    Set-ScheduledTask -TaskName agentlock-svc -Action $a | Out-Null
+    Start-ScheduledTask agentlock-svc
+    Start-Sleep 3
+    if (-not (Get-Process agentlock-svc -ErrorAction SilentlyContinue)) { throw "agentlock-svc did not start: $(Get-Content $log -Raw)" }
+}
+$audit = 'C:\agentlock\driver\claude-code-draft.toml', 'C:\agentlock\live-audit.log', 'C:\agentlock\live.jsonl'
+
 $s = New-PSSession -ComputerName $Computer -Credential $admin
 try {
+    if ($Enforce) {
+        # The draft policy, enforcing, with only the real wrapper as a root: the recording-phase roots would put the
+        # operator's own WinRM session in scope.
+        $t = Get-Content -Raw (Join-Path $repo 'policy\claude-code-draft.toml')
+        $t = $t.Replace('mode = "audit"', 'mode = "enforce"')
+        $t = [regex]::Replace($t, '(?s)wrapper = \[.*?\]', "wrapper = ['C:\Program Files\agentlock\agentlock-run.exe']", 1)
+        $tmp = Join-Path $env:TEMP 'agentlock-enforce.toml'
+        [IO.File]::WriteAllText($tmp, $t)
+        Copy-Item $tmp -Destination 'C:\agentlock\driver\enforce.toml' -ToSession $s
+        Copy-Item (Join-Path $repo 'policy\claude-code-draft.toml') -Destination 'C:\agentlock\driver\' -ToSession $s
+        Invoke-Command -Session $s -ScriptBlock $setService -ArgumentList 'C:\agentlock\driver\enforce.toml',
+            "C:\agentlock\live-$Name.log", "C:\agentlock\live-$Name.jsonl"
+        "enforcement on"
+    }
     $work = Invoke-Command -Session $s -ArgumentList $Name -ScriptBlock {
         param($Name)
         $w = "C:\Users\agent\work\$Name"
@@ -90,11 +124,23 @@ try {
         }
     }
     Copy-Item "C:\agentlock\trace-$Name.jsonl" -Destination (Join-Path $repo "traces\trace-$Name.jsonl") -FromSession $s
+    if ($Enforce) {
+        Invoke-Command -Session $s -ScriptBlock $setService -ArgumentList $audit
+        "enforcement off: the service is back on the audit policy"
+        Copy-Item "C:\agentlock\live-$Name.log", "C:\agentlock\live-$Name.jsonl" -Destination (Join-Path $repo 'traces\') -FromSession $s
+        "--- blocked live:"
+        Get-Content (Join-Path $repo "traces\live-$Name.log") | Where-Object { $_ -like 'DENY*' } |
+            ForEach-Object { $_.Substring(0, [Math]::Min(170, $_.Length)) }
+    }
 
     "task state at end: $state   wrapper exit: $($result.exit)"
     "Defender detections: $(if ($result.defender) { $result.defender } else { 'none' })"
     "--- report.md"
     $result.report
 } finally {
+    if ($Enforce) {
+        # Whatever failed above, never leave the VM enforcing.
+        try { Invoke-Command -Session $s -ScriptBlock $setService -ArgumentList $audit } catch { "WARNING: could not restore audit mode: $_" }
+    }
     Remove-PSSession $s
 }

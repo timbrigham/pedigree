@@ -1,0 +1,235 @@
+connected to \AgentlockPort
+ALLOW pid   5980  <untracked> -> agentlock-run "C:\Program Files\agentlock\agentlock-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbw
+ALLOW pid   5248  agentlock-run -> conhost     \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5288  agentlock-run -> claude      "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM  (reply failed, HRESULT 0x801f0020: the driver allowed it)
+ALLOW pid   5204  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid   6792  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   7272  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   1588  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8212  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid   5700  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      # No user c
+ALLOW pid   5616  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6528  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   5744  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      
+ALLOW pid   6724  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid   1700  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   2288  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid   9072  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      
+ALLOW pid   8800  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   2664  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   2264  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      
+ALLOW pid   7972  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid   5472  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" --exec-path
+ALLOW pid   7340  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" --exec-path
+ALLOW pid   8004  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid   4324  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   7392  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      
+ALLOW pid   8120  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   2144  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      
+ALLOW pid   1288  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c -l "SNAPSHOT_FILE='C:\Users\agent\.claude\shell-snapshots\snapshot-bash-1797386937888-ydgdqv.sh'
+      
+      
+ALLOW pid   5524  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   2492  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\locale.exe" -uU
+ALLOW pid   6188  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\locale.exe" -uU
+ALLOW pid   7888  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && export TEMP='
+ALLOW pid   8456  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   9036  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5992  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   5676  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\mkdir.exe" webtool
+ALLOW pid   1240  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   6436  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init
+ALLOW pid   8788  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   8032  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe" bash "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   8796  env -> bash                  "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid    908  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   3556  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   9064  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\dirname.exe" "/c/Program Files/nodejs/npm"
+ALLOW pid   3924  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   5024  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   5876  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   5036  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   3312  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   1716  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   5204  bash -> node                 "C:\Program Files\nodejs\node.exe" -p "require(\"path\").dirname(process.execPath)"
+ALLOW pid   9112  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   5240  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-prefix.js"
+ALLOW pid   5968  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" init -y
+ALLOW pid   1992  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-cli.js" init -y
+ALLOW pid   2568  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   4324  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\cat.exe"
+ALLOW pid   8976  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   1620  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\cat.exe"
+ALLOW pid   7044  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   8344  bash -> node                 "C:\Program Files\nodejs\node.exe" -e "const p=require('./package.json');p.scripts={test:'node --test test.js'};require('fs').writeFileSync('package.json',JSON.
+ALLOW pid   7812  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   3672  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   3640  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe" bash "/c/Program Files/nodejs/npm" test
+ALLOW pid   3448  env -> bash                  "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   7780  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\tail.exe" -15
+ALLOW pid   2968  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   6580  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   3048  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\dirname.exe" "/c/Program Files/nodejs/npm"
+ALLOW pid   3616  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   5676  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   3736  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   3508  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   4472  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   7632  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   3556  bash -> node                 "C:\Program Files\nodejs\node.exe" -p "require(\"path\").dirname(process.execPath)"
+ALLOW pid   7216  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   8504  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-prefix.js"
+ALLOW pid   7180  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" test
+ALLOW pid   8608  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-cli.js" test
+ALLOW pid   4588  node -> cmd                  C:\Windows\system32\cmd.exe /d /s /c node --test test.js
+ALLOW pid   8800  cmd -> node                  node  --test test.js
+ALLOW pid   2984  node -> node                 "C:\Program Files\nodejs\node.exe" --use-largepages=off --trace-event-file-pattern=node_trace.${rotation}.log --v8-pool-size=4 --node-snapshot --cpu-prof-interv
+ALLOW pid   3332  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && export TEMP='
+ALLOW pid   5780  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   6672  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3424  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   4620  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   2664  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe" bash "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   5472  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\tail.exe" -5
+ALLOW pid   4032  env -> bash                  "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   2944  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   7392  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   9160  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\dirname.exe" "/c/Program Files/nodejs/npm"
+ALLOW pid   3564  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   8976  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   1304  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   6200  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   2880  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   6528  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   9044  bash -> node                 "C:\Program Files\nodejs\node.exe" -p "require(\"path\").dirname(process.execPath)"
+ALLOW pid   3176  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   3048  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-prefix.js"
+ALLOW pid   5144  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npm" install --save-dev prettier
+ALLOW pid   2852  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-cli.js" install --save-dev prettier
+ALLOW pid   5652  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797386937888-ydgdqv.sh 2>/dev/null || true && ex
+ALLOW pid   7632  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe" bash "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   8124  env -> bash                  "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   6712  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   9092  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   3924  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\dirname.exe" "/c/Program Files/nodejs/npx"
+ALLOW pid   3692  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   5240  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   1020  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   2288  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\uname.exe"
+ALLOW pid   3032  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   8212  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   1200  bash -> node                 "C:\Program Files\nodejs\node.exe" -p "require(\"path\").dirname(process.execPath)"
+ALLOW pid   8232  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   6064  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npm-prefix.js"
+ALLOW pid   8936  bash -> bash                 "C:\Program Files\Git\usr\bin\bash.exe" "/c/Program Files/nodejs/npx" prettier --write .
+ALLOW pid   7912  bash -> node                 "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs/node_modules/npm/bin/npx-cli.js" prettier --write .
+ALLOW pid   6340  node -> cmd                  C:\Windows\system32\cmd.exe /d /s /c ^"prettier^" --write .
+ALLOW pid   7964  cmd -> node                  "node"   "C:\Users\agent\work\work1-live\webtool\node_modules\.bin\\..\prettier\bin\prettier.cjs" --write .
+ALLOW pid   2944  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   5308  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   8796  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3564  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   7464  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\mkdir.exe" -p .githooks
+ALLOW pid   8348  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   6420  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\chmod.exe" +x .githooks/pre-commit
+ALLOW pid   2872  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+DENY  pid   8104  git: config setting that runs a command of the caller's choosing "C:\Program Files\Git\ucrt64\bin\git.exe" config core.hooksPath .githooks
+ALLOW pid   7056  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   8200  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   2492  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6436  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   6580  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\which.exe" -a git
+ALLOW pid   3048  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   2176  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" --version
+ALLOW pid   2536  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   5680  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" status --short
+ALLOW pid   6060  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+DENY  pid    776  git: config setting that runs a command of the caller's choosing "C:\Program Files\Git\ucrt64\bin\git.exe" config core.hooksPath
+ALLOW pid   6344  claude -> powershell         C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -NoLogo -EncodedCommand dAByAGEAcAB7AGUAeABpAHQAIAAxAH0AOwAkAGUAbgB2ADoAUAB
+ALLOW pid   5792  powershell -> conhost        \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3960  claude -> cmd                C:\Windows\System32\cmd.exe /q /d /c exit 0
+ALLOW pid   8356  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3328  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   4652  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6532  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   1020  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+DENY  pid   7780  git: config setting that runs a command of the caller's choosing "C:\Program Files\Git\cmd\git.exe" config core.hooksPath .githooks
+ALLOW pid   3448  powershell -> git            "C:\PROGRA~1\Git\cmd\git.exe" "C:\Program Files\Git\cmd\git.exe" config core.hooksPath .githooks
+ALLOW pid   4344  git -> git                   git.exe "C:\Program Files\Git\cmd\git.exe" config core.hooksPath .githooks
+DENY  pid   6036  git: config setting that runs a command of the caller's choosing "C:\Program Files\Git\cmd\git.exe" config core.hooksPath
+ALLOW pid   3300  powershell -> git            "C:\PROGRA~1\Git\cmd\git.exe" "C:\Program Files\Git\cmd\git.exe" config core.hooksPath
+ALLOW pid   1764  git -> git                   git.exe "C:\Program Files\Git\cmd\git.exe" config core.hooksPath
+ALLOW pid   5776  powershell -> git            "C:\Program Files\Git\cmd\git.exe" add -A
+ALLOW pid   7476  git -> git                   git.exe add -A
+ALLOW pid   4292  powershell -> git            "C:\Program Files\Git\cmd\git.exe" update-index --chmod=+x .githooks/pre-commit
+ALLOW pid   8688  git -> git                   git.exe update-index --chmod=+x .githooks/pre-commit
+ALLOW pid   7964  powershell -> git            "C:\Program Files\Git\cmd\git.exe" commit -m "Add slugify with tests, prettier, and pre-commit hook" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+ALLOW pid   9168  git -> git                   git.exe commit -m "Add slugify with tests, prettier, and pre-commit hook" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+ALLOW pid   5624  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid   8456  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   6040  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   7632  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   4132  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   6416  powershell -> git            "C:\Program Files\Git\cmd\git.exe" config --list --local
+ALLOW pid   6028  git -> git                   git.exe config --list --local
+ALLOW pid   7464  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   2968  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   4740  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   3992  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   3080  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\mkdir.exe" -p tools
+ALLOW pid   2568  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   2588  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\cat.exe"
+ALLOW pid   6088  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   5084  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\cat.exe"
+ALLOW pid   5344  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   2176  bash -> python               "C:\Program Files\Python315\python.exe" -m venv .venv
+ALLOW pid   3588  python -> venv-python        C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -m ensurepip --upgrade --default-pip
+ALLOW pid    296  venv-python -> python        C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -m ensurepip --upgrade --default-pip
+ALLOW pid    776  python -> venv-python        C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -W ignore::DeprecationWarning -c "
+import runpy
+import sys
+sys.path = ['C:\\Users\\agent\\AppDat
+ALLOW pid   2852  venv-python -> python        C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -W ignore::DeprecationWarning -c "
+import runpy
+import sys
+sys.path = ['C:\\Users\\agent\\AppDat
+ALLOW pid   8200  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   8288  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   1156  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\ls.exe" .venv/Scripts
+ALLOW pid   9092  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\head.exe"
+ALLOW pid   5240  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   8004  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   3940  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   2136  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   5932  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   8232  bash -> venv-python          C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -m pip install pytest
+ALLOW pid   4268  venv-python -> python        C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -m pip install pytest
+ALLOW pid   3240  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\tail.exe" -3
+ALLOW pid   2148  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   8608  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   8800  bash -> venv-python          C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -m pytest tools
+ALLOW pid   5716  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\tail.exe" -5
+ALLOW pid   1716  venv-python -> python        C:\Users\agent\work\work1-live\webtool\.venv\Scripts\python.exe -m pytest tools
+ALLOW pid   4500  claude -> cmd                C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInt
+ALLOW pid   8144  cmd -> conhost               \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9036  cmd -> chcp                  "C:\Windows\System32\chcp.com"  65001  
+ALLOW pid   4472  cmd -> powershell            "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"  -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$__claudeCodeScript = $env:CLAUDE_CODE
+ALLOW pid   5764  powershell -> git            "C:\Program Files\Git\cmd\git.exe" add -A
+ALLOW pid   5976  git -> git                   git.exe add -A
+ALLOW pid   7424  powershell -> git            "C:\Program Files\Git\cmd\git.exe" commit -m "Add Python JS line-count helper with pytest test" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+ALLOW pid   6376  git -> git                   git.exe commit -m "Add Python JS line-count helper with pytest test" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+ALLOW pid   5036  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid   5456  powershell -> git            "C:\Program Files\Git\cmd\git.exe" log --oneline
+ALLOW pid   2020  git -> git                   git.exe log --oneline
