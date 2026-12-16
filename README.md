@@ -5,39 +5,49 @@ parent, and with which arguments.
 
 **Results:** the [incident matrix](docs/incidents.md) shows which attempt is stopped by what. Each result is marked as
 a synthetic test, a replayed recording, or live on a test VM with the kernel driver enforcing. `cargo test` re-checks
-every replay, and that each live run's record matches what the policy decides.
+every replay, and that each live run's record matches what today's policy decides, apart from changes listed one
+by one in `tests/live.rs`.
 
-> **Status: research prototype.** On a disposable test VM, a test-signed kernel driver and a policy service, enforcing
-> the policy, refused every start the policy refuses in the recorded attack sessions, and ordinary development (npm,
-> Python, git) ran. The driver **fails open** (docs/driver.md). Do not rely on any of this to protect a machine.
+> **Status: research prototype.** On one disposable test VM (Claude Code 2.1.345), a kernel driver and a policy
+> service refused every process start the policy forbids in the recorded attack sessions. They did not stop what
+> allowed interpreters do themselves: two of six planted fake secrets were sent out live. Ordinary npm, Python and
+> git work ran, with some false refusals, among them any PowerShell command over about 6000 characters. The driver
+> is test-signed, needs Secure Boot off, and **fails open** (docs/driver.md). Do not rely on any of this to protect
+> a machine.
 
 **What it does not protect against:**
-- Anything an allowed program does without starting another process. PowerShell, Python or Node can send data off the
-  machine by themselves ([docs/network.md](docs/network.md)).
-- The driver failing open: no answer from the policy service within two seconds lets the start through, and the agent
-  can probably cause that itself (not tested).
+- Anything an allowed program does without starting another process. PowerShell, Python or Node can delete or rewrite
+  files, or send data off the machine, by themselves ([docs/network.md](docs/network.md)).
+- The driver failing open: if the policy service is not running, does not answer within two seconds, or the driver
+  runs out of memory, the process starts. The agent can probably cause a timeout itself by starting many processes
+  (not tested).
+- A program file swapped between its start and the moment its signature is read.
 - Equivalent spellings the argument rules do not list (`git push -uf`), git settings changed through the environment
   or config files, and Claude Code's permission checks turned off in its settings files.
-- Messages from the agent's Claude to other Claude sessions on the same account, which start no process
-  ([findings F17](docs/findings.md)).
+- Messages the agent's Claude sends to other Claude sessions signed in to the same Claude account, for example through
+  Remote Control. They start no process ([findings F17](docs/findings.md)).
+- An agent account with administrator rights, or anything already running in the kernel.
+- Other Claude Code versions or other machines: the policy is fitted to recordings of one version on one VM.
 
 ## Why
 
 Tool-call hooks and permission rules see the text of a command. The operating system sees what actually runs. A
 script written to disk and then run, an encoded command, or a string assembled at run time all get past a check on
 the command text. Claude Code's own sandbox, which its [documentation](https://code.claude.com/docs/en/sandboxing)
-calls "not a security boundary", does not run natively on Windows.
+calls "not a security boundary", does not run natively on Windows. (sandbox-runtime has an alpha Windows mode; it
+controls files and network, not which programs run.)
 
-On Windows the gap is wide. In [our recordings](docs/findings.md), Claude Code passes every shell command to PowerShell
-through an environment variable, so the command it runs is not on any command line at all. What *is* visible is
+On Windows the gap is wide. In [our recordings](docs/findings.md) (Claude Code 2.1.345), its PowerShell tool hands
+the command over in an environment variable, so the command it runs is not on any command line at all. What *is* visible is
 each process it starts, and each process those start.
 
 ## The idea
 
 A policy names the programs an agent may use and the **parent-to-child map** between them: which program may start
 which, with argument rules on each program and on each edge. Every process start in the agent's tree is decided
-against that map. Anything not declared is refused. Live examples: `schtasks`, `forfiles`, and a copy of a system
-binary the agent had just made.
+against that map. Anything not declared is refused: live, `schtasks`, `forfiles`, and `tool.exe`, a copy of
+`whoami.exe` the agent had just made. A program in a folder the agent can write to must also carry the right
+signature: live, system binaries copied over a Python virtual environment's `python.exe` were refused on that.
 
 Every agent session starts from **the wrapper**, `agentlock-run.exe`, a small launcher installed where the agent
 cannot write. It is the root of the session's process tree and the only program allowed to start Claude.
@@ -64,7 +74,7 @@ it is built this way and not with WDAC or AppLocker alone.
 | `src/bin/agentlock-run.rs` | The wrapper |
 | `driver/` | The kernel driver (a minifilter that reports each process start and applies the answer) |
 | `policy/claude-code-draft.toml` | The policy for Claude Code on Windows, built from recordings, in audit mode |
-| `policy/claude-code-enforce.toml` | The same policy enforcing: the one every live result used |
+| `policy/claude-code-enforce.toml` | The same policy enforcing. Live runs used the version current at the time; `tests/live.rs` lists what has changed since |
 | `tests/incidents.rs` | Synthetic incidents: each one a known bypass shape, with the decision it must get |
 | `tests/traces.rs` | The recorded sessions, replayed, with the decisions they must get |
 | `tests/live.rs` | The live runs: replaying each one must refuse exactly what the service refused |

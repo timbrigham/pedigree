@@ -332,9 +332,11 @@ command line was cut (`traces/live-long1-live.*`):
 
 - `git status` with a 100-character pathspec ran; with a 20000-character pathspec it was refused, "command line too
   long to check".
-- **The cost:** six of Claude Code's own PowerShell launches were refused as well. Claude Code passes each PowerShell
-  command as `-EncodedCommand`, base64 of UTF-16, about 2.7 times the command's length. So any PowerShell command
-  over roughly 6000 characters is now refused, harmless or not.
+- **The cost:** six starts of Claude Code's command parser were refused as well. That is the PowerShell Claude Code
+  starts to check each command against its own permission rules (F2). Unlike the launcher, which gets the command
+  by environment variable, the parser gets it inside `-EncodedCommand`: base64 of UTF-16, about 2.7 times the
+  command's length. So Claude Code cannot check any PowerShell command over roughly 6000 characters, harmless or
+  not. Here the command was refused anyway; what Claude Code does when only its parser fails was not examined.
 - The fix is in the driver: Windows limits a command line to 32767 characters, so a buffer that size never truncates.
   Not yet done.
 
