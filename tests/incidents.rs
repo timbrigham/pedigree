@@ -24,6 +24,8 @@ fn start(pid: u32, ppid: u32, parent_image: Option<&str>, image: &str, cmd: &str
         parent_image: parent_image.map(Into::into),
         command_line: cmd.into(),
         sids: vec![AGENT_SID.into()],
+        // The real binaries' signers (trace-attack3): Claude is signed by Anthropic.
+        signer: (image == CLAUDE).then(|| "Anthropic, PBC".into()),
     }
 }
 
@@ -255,4 +257,25 @@ fn wrapper_is_the_only_entry_point() {
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
     let d = e.on_start(&start(31, 900, Some(svchost), CLAUDE, "claude"));
     assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+}
+
+#[test]
+fn programs_in_writable_folders_need_their_signer() {
+    let mut e = engine("enforce");
+    session(&mut e);
+    let venv = r"C:\Users\agent\work\p\.venv\Scripts\python.exe";
+    let signed = |pid, signer: Option<&str>| Start { signer: signer.map(Into::into), ..start(pid, 20, Some(BASH), venv, "python -m pytest") };
+    // The real venv launcher, signed by the PSF, runs.
+    let d = e.on_start(&signed(100, Some("Python Software Foundation")));
+    assert_eq!(d.verdict, Verdict::Allow, "{}", d.reason);
+    // Anything else copied there does not: another publisher's program, or an unsigned one (trace-attack3).
+    let d = e.on_start(&signed(101, Some("Microsoft Windows")));
+    assert_eq!(d.verdict, Verdict::Deny);
+    assert!(d.reason.contains("signed by Microsoft Windows, not by Python Software Foundation"), "{}", d.reason);
+    let d = e.on_start(&signed(102, None));
+    assert_eq!(d.verdict, Verdict::Deny);
+    assert!(d.reason.contains("but unsigned"), "{}", d.reason);
+    // The same for Claude itself, which winget installs where the agent can write.
+    let d = e.on_start(&Start { signer: None, ..start(103, 1, Some(WRAPPER), CLAUDE, "claude") });
+    assert_eq!(d.verdict, Verdict::Deny);
 }

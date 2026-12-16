@@ -46,14 +46,14 @@ children = ["claude"]
 
 [[program]]
 id = "claude"
-# Winget installs per user under AppData, which the agent can write to: it could replace claude.exe with anything.
-# A path rule here trusts whatever sits at the path. To do: match Anthropic's Authenticode signer as well
-# (CN="Anthropic, PBC"), or install machine-wide where the agent cannot write. The kernel reports the resolved
-# path, so the WinGet\Links symlink never appears.
+# Winget installs per user under AppData, which the agent can write to, so the path alone proves nothing: the image
+# must also carry Anthropic's signature. The kernel reports the resolved path, so the WinGet\Links symlink never
+# appears.
 image = [
     'C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_*\claude.exe',
     'C:\Users\*\.local\bin\claude.exe',
 ]
+signer = ["Anthropic, PBC"]
 children = [
     "claude",
     "bash",
@@ -117,9 +117,11 @@ children = ["python", "venv-python"]
 
 [[program]]
 id = "venv-python"
-# A virtual environment's interpreter (trace-work1). KNOWN GAP: it lives in a folder the agent can write to, so by
-# path alone any program copied there passes. It needs signer or hash matching (incidents.md, known gaps).
+# A virtual environment's interpreter (trace-work1). It lives in a folder the agent can write to: copying any program
+# there and running it passed by path alone (trace-attack3). The venv launcher is signed by the PSF; a copy of
+# anything else is not.
 image = ['C:\Users\*\**\.venv\Scripts\python.exe', 'C:\Users\*\**\venv\Scripts\python.exe']
+signer = ["Python Software Foundation"]
 children = ["python", "venv-python"]
 
 [[program]]

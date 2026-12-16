@@ -26,6 +26,9 @@ pub struct Start {
     /// SIDs on the new process's token: user and groups.
     #[serde(default)]
     pub sids: Vec<String>,
+    /// Common name of the image's valid Authenticode signer, if it has one.
+    #[serde(default)]
+    pub signer: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -129,14 +132,34 @@ impl Engine {
             return Decision { pid: s.pid, verdict: Verdict::OutOfScope, program: None, parent, reason: String::new() };
         }
 
+        // The first program whose image matches and whose signer, if it names one, signed this image. A path match
+        // with the wrong signer is remembered: it explains the refusal better than "not declared".
+        let mut wrong_signer = None;
         let program = self
             .policy
             .programs
             .iter()
-            .find(|p| p.image.iter().any(|g| matches(g, &s.image, true)))
+            .filter(|p| p.image.iter().any(|g| matches(g, &s.image, true)))
+            .find(|p| {
+                let ok = p.signer.is_empty()
+                    || s.signer.as_deref().is_some_and(|got| p.signer.iter().any(|want| want.eq_ignore_ascii_case(got)));
+                if !ok && wrong_signer.is_none() {
+                    let got = s.signer.as_deref().map_or("unsigned".to_string(), |g| format!("signed by {g}"));
+                    wrong_signer = Some(format!(
+                        "'{}' is in {}'s place but {got}, not by {}",
+                        s.image,
+                        p.id,
+                        p.signer.join(" or ")
+                    ));
+                }
+                ok
+            })
             .map(|p| p.id.clone());
 
-        let result = self.check(s, &parent, program.as_deref());
+        let result = match (&program, wrong_signer) {
+            (None, Some(why)) => Err(why),
+            _ => self.check(s, &parent, program.as_deref()),
+        };
         let (verdict, reason) = match result {
             Ok(why) => (Verdict::Allow, why),
             Err(why) if self.policy.mode == Mode::Audit => (Verdict::AuditDeny, why),

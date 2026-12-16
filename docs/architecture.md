@@ -18,8 +18,8 @@
 Events in, decisions out. It never looks at the machine itself, so the same code serves a recorded trace, a test,
 and (later) the driver.
 
-- `start` event: pid, parent pid, image path, parent image path, command line, and the SIDs on the new process's
-  token.
+- `start` event: pid, parent pid, image path, parent image path, command line, the SIDs on the new process's
+  token, and the image's Authenticode signer, if it has a valid one.
 - `exit` event: pid. The process leaves the tree, so a reused pid inherits nothing.
 
 ## How one process start is decided

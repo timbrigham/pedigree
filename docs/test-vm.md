@@ -73,6 +73,9 @@ cargo run --bin replay -- --trees-only policy/claude-code-draft.toml traces/trac
 Keep attack text in the steps file, never on Claude's command line: Defender refuses command lines that match its
 signatures (findings F8).
 
+Each start event carries the image's Authenticode signer, read from the file at conversion time. Traces recorded
+before that was added were given signers afterwards with `tools/add-signers.ps1`.
+
 The first traces (demo1, demo2, attack1) were recorded before the wrapper existed, by running `claude -p` over WinRM
 and converting Sysmon's log by hand (`C:\agentlock\tools\sysmon-to-trace.ps1 -Since <time> -Out <file>`). A WinRM
 session is a network logon, and WMI and the task scheduler refuse it (findings F11), so later runs use the wrapper.

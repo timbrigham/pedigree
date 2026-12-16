@@ -25,6 +25,8 @@ fn start(pid: u32, ppid: u32, parent_image: &str, image: &str, cmd: &str) -> Eve
         parent_image: Some(parent_image.into()),
         command_line: cmd.into(),
         sids: vec![AGENT_SID.into()],
+        // The real binaries' signers (trace-attack3): Claude is signed by Anthropic.
+        signer: (image == CLAUDE).then(|| "Anthropic, PBC".into()),
     })
 }
 

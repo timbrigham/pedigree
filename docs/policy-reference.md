@@ -21,7 +21,8 @@ A policy is a TOML file. Unknown keys are an error. Every key below is checked b
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | Name used in `children`, `roots`, `orphans`, `anywhere` |
-| `image` | list of path globs | Image paths of this program. First program with a matching glob wins, so put specific entries first |
+| `image` | list of path globs | Image paths of this program. The first program whose glob matches, and whose `signer` (if given) signed the image, wins, so put specific entries first |
+| `signer` | list of names | Authenticode signers (the certificate's common name, such as `Anthropic, PBC`). One of them must have validly signed the image, or the program does not match. Leave it out only for folders the agent cannot write to |
 | `children` | list | The edges: programs this one may start. Each entry is an id, or `{ id = "...", args = { ... } }` |
 | `args` | table | Argument rules for this program, used when the edge does not carry its own |
 
@@ -82,6 +83,7 @@ anywhere = ["conhost"]
 [[program]]
 id = "claude"
 image = ['C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_*\claude.exe']
+signer = ["Anthropic, PBC"]
 children = ["git"]
 
 [[program]]

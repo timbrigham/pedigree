@@ -92,3 +92,14 @@ real-time protection off. Defender's own catches are recorded as a separate laye
 This rules out entry points other than the wrapper, including the agent's own Remote Desktop and WinRM sessions once
 enforcing (findings F12).
 
+## D12. Programs in folders the agent can write to are matched by signer as well as path (2026-12-15)
+
+A path rule trusts whatever file sits at the path. Where the agent can write the folder, that is anything: in
+trace-attack3 a copy of PowerShell placed at `.venv\Scripts\python.exe` passed as a virtual environment's python.
+Such programs now name their Authenticode signer (`signer = [...]`), and the image must be validly signed by one of
+them. Claude itself is one (winget installs it under the user's AppData) and is matched to Anthropic's signature.
+
+Signer and not hash: hashes change with every release, and the venv launcher is copied into every new environment.
+This rules out declaring an unsigned program in a writable folder by path alone. Such a program needs a hash key,
+which does not exist yet.
+

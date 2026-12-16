@@ -45,6 +45,10 @@ pub struct Program {
     pub id: String,
     /// Image path globs. `*` stays within one folder, `**` crosses folders, `%VAR%` is expanded at load.
     pub image: Vec<String>,
+    /// Authenticode signers (the certificate's common name), any one of which must have signed the image. Empty means
+    /// the path alone decides. Needed wherever the agent can write to the image's folder.
+    #[serde(default)]
+    pub signer: Vec<String>,
     /// Program ids this program may start: the edges of the parent-to-child map. `"*"` means any declared program.
     /// Undeclared programs never match. An entry may carry its own argument rules for that edge.
     #[serde(default)]
