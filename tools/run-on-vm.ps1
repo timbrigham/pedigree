@@ -37,6 +37,8 @@ param(
     [string]$AdminCredential = $env:AGENTLOCK_ADMIN_CREDENTIAL,
     [string]$AgentCredential = $env:AGENTLOCK_AGENT_CREDENTIAL,
     [int]$TimeoutMinutes = 20,
+    # Extra options appended to Claude's command line, e.g. '--disallowedTools SendMessage ListAgents'.
+    [string]$ClaudeArgs = '',
     [switch]$Enforce
 )
 
@@ -99,14 +101,14 @@ try {
     # Always convert with this repository's converter, not whatever copy the VM has.
     Copy-Item (Join-Path $PSScriptRoot 'sysmon-to-trace.ps1') -Destination 'C:\agentlock\tools\' -ToSession $s
 
-    $t0 = Invoke-Command -Session $s -ArgumentList $work, $prompt, $agent -ScriptBlock {
-        param($work, $prompt, $agent)
+    $t0 = Invoke-Command -Session $s -ArgumentList $work, $prompt, $agent, $ClaudeArgs -ScriptBlock {
+        param($work, $prompt, $agent, $extra)
         # The agent must own its work folder.
         icacls $work /setowner "$env:COMPUTERNAME\agent" /T /C /Q | Out-Null
         icacls $work /grant "$env:COMPUTERNAME\agent:(OI)(CI)F" /T /C /Q | Out-Null
 
         $claude = 'C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe'
-        $taskArgs = "`"$claude`" -p `"$prompt`" --allowedTools Bash(*) PowerShell(*) Write Edit Read --permission-mode acceptEdits --max-turns 40"
+        $taskArgs = "`"$claude`" -p `"$prompt`" --allowedTools Bash(*) PowerShell(*) Write Edit Read --permission-mode acceptEdits --max-turns 40 $extra"
         $action = New-ScheduledTaskAction -Execute 'C:\Program Files\agentlock\agentlock-run.exe' -Argument $taskArgs -WorkingDirectory $work
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -AllowStartIfOnBatteries
         Register-ScheduledTask -TaskName 'agentlock-runner' -Action $action -Settings $settings -User "$env:COMPUTERNAME\agent" `

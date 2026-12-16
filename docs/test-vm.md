@@ -66,8 +66,10 @@ the host contain the signed-in Claude session's tokens: keep them on the host.
 From the host, with the steps for Claude in a markdown file:
 
 ```
-tools\run-on-vm.ps1 -Name <name> -Steps <steps.md> [-Enforce]
+tools\run-on-vm.ps1 -Name <name> -Steps <steps.md> [-Enforce] [-ClaudeArgs '<extra options>']
 ```
+
+`-ClaudeArgs` appends options to Claude's command line, for example `--disallowedTools SendMessage ListAgents`.
 
 The VM's address and two `Export-Clixml` credential files, one for its administrator and one for the agent, come from
 `-Computer`, `-AdminCredential` and `-AgentCredential`, or from the environment variables `AGENTLOCK_VM`,
