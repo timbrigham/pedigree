@@ -27,17 +27,17 @@ Report a break, or a claim below that the evidence does not support, as a
 
 ```mermaid
 flowchart TD
-    S([The agent's tree starts a process]) --> D{Does the policy service<br/>answer within 2 seconds?}
+    S([The agent's tree starts a process]) --> D["Does the policy service<br/>answer within 2 seconds?"]
     D -- no --> O([Allowed: the driver fails open])
-    D -- yes --> Q{Is the parent in the agent's tree,<br/>or does it run as the agent's account?}
+    D -- yes --> Q["Is the parent in the agent's tree,<br/>or does it run as the agent's account?"]
     Q -- no --> X([Not the agent's: allowed, not checked])
-    Q -- yes --> P{Is it a declared program,<br/>with the right signer if the policy names one?}
+    Q -- yes --> P["Is it a declared program,<br/>with the right signer if the policy names one?"]
     P -- no --> R([Refused])
-    P -- yes --> L{Is the command line short enough<br/>to check whole?}
+    P -- yes --> L["Is the command line short enough<br/>to check whole?"]
     L -- no --> R
-    L -- yes --> E{May its parent start it?}
+    L -- yes --> E["May its parent start it?"]
     E -- no --> R
-    E -- yes --> A{Do its arguments pass<br/>the deny and allow rules?}
+    E -- yes --> A["Do its arguments pass<br/>the deny and allow rules?"]
     A -- no --> R
     A -- yes --> OK([Allowed, and tracked as part of the tree])
     classDef refused fill:#fde2e1,stroke:#c0392b,color:#7b1f17
