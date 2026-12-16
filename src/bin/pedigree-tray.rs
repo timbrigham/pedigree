@@ -203,26 +203,39 @@ mod win {
 
     /// Show one prompt; returns the button pressed, or IDCANCEL.
     fn show(p: &PromptView, max_window: u32) -> i32 {
-        // The family line, oldest first, ending in the program that would start.
+        // The family line, oldest first, ending in the program that would start. Repeats are collapsed: Claude Code
+        // runs each command through several nested shells (ask1-live: bash, bash, bash).
         let program = p.image.rsplit('\\').next().unwrap_or(&p.image).to_string();
-        let mut chain: Vec<String> = p.lineage.iter().rev().map(|(id, _)| id.clone()).collect();
-        chain.push(program.clone());
+        let mut ids: Vec<String> = p.lineage.iter().rev().map(|(id, _)| id.clone()).collect();
+        ids.push(program.clone());
+        let mut chain: Vec<(String, usize)> = Vec::new();
+        for id in ids {
+            match chain.last_mut() {
+                Some((last, n)) if *last == id => *n += 1,
+                _ => chain.push((id, 1)),
+            }
+        }
+        let chain: Vec<String> =
+            chain.into_iter().map(|(id, n)| if n > 1 { format!("{id} \u{00D7}{n}") } else { id }).collect();
         let title = wide("pedigree: approve a command?");
         let instruction = wide(&format!("The agent wants to run {}", chain.join(" \u{2192} ")));
-        let mut content = format!(
+        let content = format!(
             "Command line, as the agent wrote it:\n{}\n\nProgram: {}\nSigner: {}\nAsked because: {}",
             display_safe(&p.command_line, 600),
             p.image,
             p.signer.as_deref().unwrap_or("unsigned"),
             display_safe(&p.reason, 200),
         );
-        if !p.lineage.is_empty() {
-            content += "\n\nStarted by:";
-            for (id, cmd) in &p.lineage {
-                content += &format!("\n  {id}: {}", display_safe(cmd, 200));
-            }
-        }
         let content = wide(&content);
+        // The parents' command lines, nearest first, behind "details": Claude Code's shells carry a long preamble and
+        // read the typed command from their input, so these say less than the command line above.
+        let mut parents = String::from("Started by, nearest first:");
+        for (id, cmd) in p.lineage.iter().take(6) {
+            parents += &format!("\n\n{id}: {}", display_safe(cmd, 300));
+        }
+        let parents = wide(&parents);
+        let show_parents = wide("Show the parents' command lines");
+        let hide_parents = wide("Hide the parents' command lines");
         let once = wide("Allow once\nThis exact command, the next time it is tried.");
         let window = wide(&format!("Allow for {max_window} minutes\nThis exact command, as often as it is tried."));
         let deny = wide("Deny\nIt stays refused.");
@@ -246,6 +259,11 @@ mod win {
         cfg.pButtons = buttons.as_ptr();
         cfg.nDefaultButton = DENY;
         cfg.pszFooter = footer.as_ptr();
+        if !p.lineage.is_empty() {
+            cfg.pszExpandedInformation = parents.as_ptr();
+            cfg.pszCollapsedControlText = show_parents.as_ptr();
+            cfg.pszExpandedControlText = hide_parents.as_ptr();
+        }
         cfg.pfCallback = Some(dialog_proc);
         cfg.lpCallbackData = &mut countdown as *mut Countdown as isize;
         let mut pressed = 0i32;

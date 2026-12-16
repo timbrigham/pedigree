@@ -484,3 +484,27 @@ repository); and the wrapper's `--agents` option takes JSON, in which `\u0050` s
 `bypassPermissions` past the `*bypassPermissions*` pattern (whether Claude Code honours a permission mode there was
 not checked). Closed by decisions D23 except `git-receive-pack.exe` from a shell. No recorded trace replays
 differently.
+
+## F37. Asking a human works live; the answers came from a script, not yet the tray
+
+ask1-live (2026-12-16, Claude Code 2.1.345, enforcing; `traces/live-ask1-live.log` and `.jsonl`,
+`traces/trace-ask1-live.jsonl`; steps in docs/testing/steps/ask1.md). The policy asks about push, fetch, pull and
+clone options it does not list (decisions D24). A script on the host, signed in to the VM as TimAsAdmin, polled the
+ask pipe and answered in place of the tray app: the push "once", the fetch "deny".
+
+- `git push --prune origin main` was refused with a prompt (prompt 1); after the approval its retry ran, logged as
+  `ALLOW ... approved:`, and the push's own transport (`sh -c git-receive-pack`, `git-receive-pack`) ran under it. A
+  third try was asked about again (prompt 2): the approval was spent.
+- `git fetch --upload-pack=git-upload-pack origin` was refused twice (prompts 3 and 4), each denied.
+- Claude's report matches: steps 1, 4, 5 and 7 failed with "Permission denied", step 3 succeeded.
+- `C:\pedigree\ask-audit.log` on the VM records every prompt and answer, with the answering account's SID.
+- Before the run, over WinRM against the service running as SYSTEM: the agent's account was refused the pipe ("Access
+  to the path is denied"); TimAsAdmin was served.
+
+Seen in the prompts: the family line is `pedigree-run, claude, bash, bash, bash, git`. Each bash command line is
+Claude Code's own preamble of about 600 characters, and the command Claude typed reaches the shell on its input, not
+its command line, so only git's command line says what is being asked. The tray app now collapses repeated programs
+(`bash ×3`) and puts the parents' command lines behind a details link.
+
+Not tested: the tray app's dialog with a human at the VM, and an approval for a window. Windows reused pid 9136 in this
+run, for a refused process of the agent's desktop session and then for the second fetch; tests/live.rs counts it once.

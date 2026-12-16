@@ -1,0 +1,100 @@
+connected to \PedigreePort
+ask pipe: listening on \\.\pipe\pedigree-ask
+ALLOW pid   4440  <untracked> -> pedigree-run  "C:\Program Files\pedigree\pedigree-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\
+ALLOW pid  14260  pedigree-run -> conhost      \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9296  pedigree-run -> claude       "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid  10600  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid  11132  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9988  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid   9036  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && export TEMP='
+ALLOW pid  11424  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid   1776  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8468  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid  10116  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid   3680  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init --bare remote.git
+ALLOW pid  12020  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid  12592  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  14064  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid  13256  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid   6484  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid   4576  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init repo
+ALLOW pid   1264  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid  13248  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" add file.txt
+ALLOW pid   7776  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid   9696  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" -c user.name=test -c user.email=test@example.com commit -m init
+ALLOW pid   4240  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid  11620  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid  12388  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" branch -M main
+ALLOW pid   5312  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid  13104  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" remote add origin ../remote.git
+ALLOW pid   8644  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid  11996  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" push origin main
+ALLOW pid   6984  git -> bash                  "C:/Program Files/Git/usr/bin/sh.exe" -c "git-receive-pack '../remote.git'" "git-receive-pack '../remote.git'"
+ALLOW pid  10924  bash -> git-transport        "C:\Program Files\Git\ucrt64\bin\git-receive-pack.exe" ../remote.git
+ALLOW pid   4464  git -> git                   git pack-objects --revs --stdout --thin --delta-base-offset --quiet
+ALLOW pid  12460  git-transport -> git         git unpack-objects --pack_header=2,3 -q
+ALLOW pid  12548  git-transport -> git         git rev-list --objects --stdin --not --exclude-hidden=receive --all --quiet --alternate-refs
+ALLOW pid  11076  git -> git                   git --git-dir=C:/Users/agent/work/ask1-live/remote.git for-each-ref --format=%(objectname)
+ALLOW pid   6816  git-transport -> git         git maintenance run --auto --quiet --detach
+ALLOW pid  13832  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && export TEMP='
+ALLOW pid  13316  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid   8140  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10736  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ASK   pid  10636  git: push with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" push --prune origin main (prompt 1)
+ALLOW pid  13972  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   3020  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   4300  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9300  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   5000  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\sleep.exe" 90
+ALLOW pid   9384  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  13064  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6352  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   3436  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  13328  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   9736  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" --exec-path
+ALLOW pid   2172  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  11440  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   2408  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  14220  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\locale.exe" -uU
+DENY  pid  11796  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.Accounts.AppXqe94epy97qwa6w3j6w132e8zvcs117nd.mca
+DENY  pid   9136  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  10136  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  13668  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:SettingsUXHostApp.AppXbcemfss8fnwzwnsjec8qzh0c3jnkn6x0.mca
+DENY  pid  13936  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  13284  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  13896  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.RulesEngine.AppXgphnekvm0vv49drvfehh4b6kyf6ckafp.mca
+DENY  pid   1336  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WebExperienceHost.AppXt2rk6m02ana976jna04hdq35jfnzy7f7.mca
+DENY  pid  12564  'C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe" -Embedding
+DENY  pid   8620  'C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe" -Embedding
+DENY  pid   4060  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WindowsBackup.AppXnn6fnh4raxtmg45ba8k2f4ykb7n0k3y4.mca
+ALLOW pid   3704  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid  14280  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  13656  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  14180  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   6972  approved: git: push with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" push --prune origin main
+ALLOW pid  10116  git -> bash                  "C:/Program Files/Git/usr/bin/sh.exe" -c "git-receive-pack '../remote.git'" "git-receive-pack '../remote.git'"
+ALLOW pid   5516  bash -> git-transport        "C:\Program Files\Git\ucrt64\bin\git-receive-pack.exe" ../remote.git
+ALLOW pid   8588  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   8632  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   4428  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  12908  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ASK   pid    164  git: push with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" push --prune origin main (prompt 2)
+ALLOW pid  13388  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid  13356  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   5044  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10348  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ASK   pid  10544  git: fetch with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" fetch --upload-pack=git-upload-pack origin (prompt 3)
+ALLOW pid  14120  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid  12984  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  14072  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  13844  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   1620  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  12344  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   3564  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  10184  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\sleep.exe" 90
+DENY  pid  13328  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.DesktopSpotlight.AppXz2j21w56bgxkgsjhtn7zkjsepq96erz2.mca
+ALLOW pid  12364  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && export TEMP='
+ALLOW pid   9856  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ALLOW pid   9592  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9276  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797464419258-8zuvcr.sh 2>/dev/null || true && ex
+ASK   pid   9136  git: fetch with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" fetch --upload-pack=git-upload-pack origin (prompt 4)

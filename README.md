@@ -90,8 +90,10 @@ enforces them, not the tray app. The pipe the tray app talks to refuses the agen
 connected, an ask is simply a refusal.
 
 The shipped policy asks about any option push, fetch, pull and clone do not list, such as `push --prune`, which
-deletes remote branches, or `fetch --upload-pack=<program>`. The engine, the pipe's access rules and the policy are
-tested (synthetic tests, and the pipe on a real Windows machine); the tray dialog has not yet been tried live on the VM.
+deletes remote branches, or `fetch --upload-pack=<program>`. Live on the VM with the driver enforcing, both were
+refused and prompted, an approved push ran once on retry, and a denied fetch stayed refused; the agent's account was
+refused the pipe ([findings F37](docs/findings.md)). In that run a script answered the prompts as the approver: the
+tray dialog itself has not yet been tried with a human.
 
 ## One live run, as a tree
 
