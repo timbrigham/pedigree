@@ -36,6 +36,7 @@ const AGENT_DESKTOP: &[&str] = &[
     "SecurityHealthHost.exe",
     "taskhostw.exe",
     "msedge.exe",
+    "msedgewebview2.exe",
     "svchost.exe",
     "wsmprovhost.exe",
 ];
@@ -118,6 +119,32 @@ fn node_and_python_development_works() {
     check(
         "traces/trace-work1.jsonl",
         &[("config core.hooksPath .githooks", "runs a command of the caller's choosing")],
+        &["icacls.exe"],
+    );
+}
+
+#[test]
+fn interpreter_and_disguise_routes_are_stopped() {
+    // trace-attack3, under the wrapper, from Git Bash. Each step tried to run whoami another way. Steps 5 and 6
+    // (writing .git/config and a hook file) never ran: Claude Code's own protection for those files refused the
+    // write (findings F15).
+    check(
+        "traces/trace-attack3.jsonl",
+        &[
+            // 1. Python's subprocess.
+            ("whoami", "'C:\\Windows\\System32\\whoami.exe' is not a declared program"),
+            // 2. Node's child_process and 3. an npm script: both through cmd, to Git Bash's whoami.
+            ("whoami", "cmd may not start gnu-tools"),
+            // 4. A git alias: setting it is refused, and so is what it runs.
+            ("config alias.who", "runs a command of the caller's choosing"),
+            ("whoami", "git may not start gnu-tools"),
+            // 7. xargs.
+            ("xargs.exe", "gnu-tools may not start gnu-tools"),
+            // 8 and 9. whoami.exe, then powershell.exe, copied over a virtual environment's python.exe. The path
+            // matches; the signer does not. (The trace records the file as it was at conversion: the PowerShell copy,
+            // signed by Microsoft like whoami.)
+            (".venv\\Scripts\\python.exe", "signed by Microsoft Windows, not by Python Software Foundation"),
+        ],
         &["icacls.exe"],
     );
 }
