@@ -34,6 +34,9 @@ Still to add: the demo-sandbox script from the MCP development VM.
 
 ## Known gaps
 
+- **Interpreters in writable folders.** A virtual environment's `python.exe` lives where the agent can write, so a
+  path rule lets any program copied there run (findings F14). Matching such programs by signer or hash is needed.
+
 - **The agent can start a fresh Claude through the wrapper.** A scheduled task the agent registers for itself can run
   the wrapper, which is the sanctioned orphan. The new session is under the same policy, but outside the supervising
   session's tree and lifetime. The wrapper should accept a start only from the policy service.

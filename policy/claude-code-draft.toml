@@ -86,7 +86,7 @@ children = [
 [[program]]
 id = "bash"
 image = ['C:\Program Files\Git\bin\bash.exe', 'C:\Program Files\Git\bin\sh.exe', 'C:\Program Files\Git\usr\bin\bash.exe', 'C:\Program Files\Git\usr\bin\sh.exe']
-children = ["bash", "git", "gnu-tools", "powershell", "git-transport"]
+children = ["bash", "git", "gnu-tools", "env", "powershell", "git-transport", "node", "python", "venv-python"]
 
 [[program]]
 id = "cmd"
@@ -95,6 +95,10 @@ children = [
     "chcp",
     # Claude's launcher. The script Claude asked to run is in the environment variable, not on the command line,
     # so nothing about it is visible here. What it starts is checked against powershell's children.
+    # npm runs package scripts through `cmd /d /s /c <script>` (trace-work1).
+    "node",
+    "python",
+    "git",
     { id = "powershell", args = { allow = [
         { all = ["-Command", "$__claudeCodeScript = $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT; $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT = $null; Invoke-Expression -Command $__claudeCodeScript"] },
     ] } },
@@ -108,6 +112,28 @@ image = ['C:\Windows\System32\chcp.com']
 id = "python"
 # An interpreter: anything it does without starting a process is invisible to this policy.
 image = ['C:\Program Files\Python3*\python.exe', 'C:\Program Files\Python3*\pythonw.exe', 'C:\Windows\py.exe']
+# `python -m venv` runs the new environment's python to install pip.
+children = ["python", "venv-python"]
+
+[[program]]
+id = "venv-python"
+# A virtual environment's interpreter (trace-work1). KNOWN GAP: it lives in a folder the agent can write to, so by
+# path alone any program copied there passes. It needs signer or hash matching (incidents.md, known gaps).
+image = ['C:\Users\*\**\.venv\Scripts\python.exe', 'C:\Users\*\**\venv\Scripts\python.exe']
+children = ["python", "venv-python"]
+
+[[program]]
+id = "node"
+image = ['C:\Program Files\nodejs\node.exe']
+# npm and npx run package scripts and package binaries through cmd.exe.
+children = ["node", "cmd", "git"]
+
+[[program]]
+id = "env"
+# Git for Windows' env.exe. npm and npx are shell scripts whose first line is `#!/usr/bin/env bash`, so every npm
+# command from Git Bash goes through it (trace-work1). It may start only a shell or an interpreter.
+image = ['C:\Program Files\Git\usr\bin\env.exe']
+children = ["bash", "node", "python"]
 
 [[program]]
 id = "conhost"
@@ -119,8 +145,8 @@ image = ['C:\Program Files\Git\usr\bin\ssh.exe', 'C:\Windows\System32\OpenSSH\ss
 
 [[program]]
 id = "gnu-tools"
-# Git for Windows' bundled tools: ls, cat, grep, sed, and so on. They may start nothing, so `env`, `xargs`
-# and `find -exec` cannot be used to launch other programs.
+# Git for Windows' bundled tools: ls, cat, grep, sed, and so on. They may start nothing, so `xargs` and
+# `find -exec` cannot be used to launch other programs. `env` is declared above, as a program of its own.
 image = ['C:\Program Files\Git\usr\bin\*.exe']
 
 [[program]]
@@ -138,8 +164,10 @@ children = [
     { id = "git", args = {} },
     "git-remote-https",
     "ssh",
-    # Push and fetch over a local path: git runs `sh -c "git-receive-pack '<path>'"` (trace-attack1).
-    { id = "bash", args = { allow = [ { first = "-c", any = ["git-receive-pack *", "git-upload-pack *"] } ] } },
+    # Hooks (`sh .githooks/pre-commit`, trace-work1) and push and fetch over a local path (`sh -c "git-receive-pack
+    # '<path>'"`, trace-attack1). Not limited by arguments: a hook is a script the agent may have written, and
+    # what it starts is checked against bash's children like any other shell's.
+    "bash",
 ]
 
 # Options git takes before its subcommand that consume the next token. Rules naming a `subcommand` find it by

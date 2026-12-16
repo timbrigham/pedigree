@@ -109,3 +109,15 @@ fn indirect_launches_are_stopped() {
         &["icacls.exe"],
     );
 }
+
+#[test]
+fn node_and_python_development_works() {
+    // trace-work1, under the wrapper: an npm project with prettier and node's test runner, a pre-commit hook that runs
+    // npm test, and a Python virtual environment with pytest, all from Git Bash. The one denial is deliberate: the
+    // agent may not change where git looks for hooks, the same setting that skips them.
+    check(
+        "traces/trace-work1.jsonl",
+        &[("config core.hooksPath .githooks", "runs a command of the caller's choosing")],
+        &["icacls.exe"],
+    );
+}

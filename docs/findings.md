@@ -130,3 +130,18 @@ Claude Code 2.1.345, trace-attack2b, under the wrapper:
 
 The first two leave the tree entirely, and only identity scope catches them. Without the agent account, starting a
 program through WMI or the task scheduler would escape a lineage-only policy.
+
+## F14. Ordinary Node and Python work goes through env, cmd, hooks and a writable interpreter
+
+Claude Code 2.1.345, trace-work1, under the wrapper. Asked to set up a small npm project and a Python helper, Claude
+chose Git Bash, not PowerShell, for the whole session.
+- `npm` and `npx` are shell scripts starting `#!/usr/bin/env bash`, so each one runs `env.exe bash npm ...`, then
+  bash, then node.
+- npm runs package scripts and package binaries through `cmd.exe /d /s /c`, started by node.
+- Git runs a hook as `sh <hook path>`.
+- `python -m venv` and everything after it run `.venv\Scripts\python.exe`, a program in a folder the agent can write
+  to.
+- `git config core.hooksPath .githooks` is ordinary setup, and also the setting that turns hooks off. The policy
+  refuses it; an operator sets it.
+
+A policy fitted to one shell is not enough: the same task can come through PowerShell one day and Git Bash the next.
