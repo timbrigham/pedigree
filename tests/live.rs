@@ -25,7 +25,7 @@ fn enforce_policy() -> Policy {
 fn the_committed_enforce_policy_is_the_draft_enforcing() {
     // policy/claude-code-enforce.toml is what run-on-vm.ps1 -Enforce installs. It must never drift from the draft.
     let committed = std::fs::read_to_string("policy/claude-code-enforce.toml").unwrap().replace("\r\n", "\n");
-    assert!(committed == enforce_text(), "regenerate policy/claude-code-enforce.toml from the draft (docs/test-vm.md)");
+    assert!(committed == enforce_text(), "regenerate policy/claude-code-enforce.toml from the draft (docs/testing/vm.md)");
 }
 
 /// Pids the service logged as DENY.
@@ -169,4 +169,12 @@ fn renamed_build_live() {
     // Since D20, also PowerShell's four retries of the refused git steps (git's own path as its first argument)
     // and the git -> git hop each started.
     assert_eq!(agree_tightened("attack1-pedigree", &[], &[14264, 12960, 1916, 6188, 9612, 6528, 9752, 3208]), 37);
+}
+#[test]
+fn scripts_and_aliases_live() {
+    // nesting1-live (decisions D20): ssh from a bash script and from a PowerShell script (with PowerShell's retries),
+    // a force push from a script, and `git who`, `git Status` and `git --attr-source HEAD who`. A script's ordinary
+    // commit and push ran. Claude Code refused to edit .gitconfig, so no alias was defined: the three git commands are
+    // refused by name, whatever the configuration holds.
+    assert_eq!(agree("nesting1-live", &[]), 8);
 }
