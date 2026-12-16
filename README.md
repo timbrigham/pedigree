@@ -73,6 +73,7 @@ To record your own trace, see [docs/test-vm.md](docs/test-vm.md).
 - [Decisions](docs/decisions.md): the design decisions, with dates and reasons
 - [Findings](docs/findings.md): what the recordings showed about how Claude Code runs on Windows
 - [Incidents and results](docs/incidents.md): the incident set and which control stops which
+- [Driver and policy service](docs/driver.md): how a start is decided live, and the first version's limits
 - [Network egress](docs/network.md): why it is out of scope, and the stub
 - [Test VM](docs/test-vm.md): how the test machine is built, and how to record a trace
 - [Prior art](docs/research/prior-art.md): related work, and the Windows facts checked against Microsoft's docs

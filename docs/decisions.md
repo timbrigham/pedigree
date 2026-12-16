@@ -114,3 +114,13 @@ further.
 This rules out building an egress proxy or allowlist in agentlock, and it rules out claiming that agentlock stops data
 from leaving.
 
+## D14. The driver is built on the host and only loaded on the test VM (2026-12-15)
+
+Tim chose the host as the build machine. The test VM is the machine under attack: building there would put the
+driver's source and binaries next to the agent it confines, and add a compiler to the developer machine being measured.
+The Driver Kit was installed on the host by the admin session. Built binaries are copied to the VM to be loaded.
+
+The driver is a minifilter that only reports process starts and applies the service's answer. The policy stays in the
+user-mode service, which reuses the same engine as the replay, so a live decision and a replayed one come from the
+same code. Lineage is judged by the creating process, not by the parent Windows reports, which a creator can choose.
+
