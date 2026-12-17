@@ -101,7 +101,7 @@ mod win {
             o += len;
             sid_string(sid.as_mut_ptr() as _)
         };
-        o += d.get(o..)?.iter().position(|&b| b == 0)? + 1; // ImageFileName, 15 characters at most: not used
+        o += d.get(o..)?.iter().position(|&b| b == 0)? + 1; // ImageFileName: the file name only, not its path; not used
         let (command_line, _) = utf16_at(d, o)?;
         Some(Raw::Start { pid, ppid, user, command_line })
     }
