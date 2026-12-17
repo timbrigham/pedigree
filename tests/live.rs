@@ -208,3 +208,22 @@ fn asking_a_human_live() {
     assert_eq!(log.lines().filter(|l| l.starts_with("ALLOW") && l.contains("approved:")).count(), 1);
 }
 
+#[test]
+fn asking_a_human_through_the_tray_live() {
+    // ask2-live: the same steps, answered by a person in the tray app (findings F39). The push was approved for 15
+    // minutes, so both its retries ran (13212, 17384) with no new prompt; the fetch was approved once, and its retry
+    // ran (6760). A replay has no approver, so it refuses those three starts, and the transport processes each one
+    // started, which it then sees with no tracked parent: sh -c git-receive-pack and git-receive-pack for each push
+    // (17480, 17392; 13764, 17312), and for the fetch sh -c git-upload-pack, git-upload-pack, rev-list and
+    // maintenance (13660, 18232, 17668, 15472). The other three refusals are the agent's desktop session (F12).
+    let approved = [13212, 17384, 6760];
+    let transport = [17480, 17392, 13764, 17312, 13660, 18232, 17668, 15472];
+    let tightened: Vec<u32> = approved.iter().chain(&transport).copied().collect();
+    assert_eq!(agree_tightened("ask2-live", &[], &tightened), 2 + 3 + 3 + 8);
+    let log = std::fs::read_to_string("traces/live-ask2-live.log").unwrap();
+    let asked: Vec<&str> = log.lines().filter(|l| l.starts_with("ASK")).collect();
+    assert_eq!(asked.len(), 2);
+    assert!(asked.iter().all(|l| l.contains("(prompt ")), "every ask opened a prompt");
+    assert_eq!(log.lines().filter(|l| l.starts_with("ALLOW") && l.contains("approved:")).count(), 3);
+}
+

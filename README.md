@@ -92,8 +92,11 @@ connected, an ask is simply a refusal.
 The shipped policy asks about any option push, fetch, pull and clone do not list, such as `push --prune`, which
 deletes remote branches, or `fetch --upload-pack=<program>`. Live on the VM with the driver enforcing, both were
 refused and prompted, an approved push ran once on retry, and a denied fetch stayed refused; the agent's account was
-refused the pipe ([findings F37](docs/findings.md)). In that run a script answered the prompts as the approver: the
-tray dialog itself has not yet been tried with a human.
+refused the pipe ([findings F37](docs/findings.md)). In that run a script answered the prompts. In a second run a
+person answered in the tray app: an approval for 15 minutes let both retries of the push through with no new prompt
+([findings F39](docs/findings.md)). Deny, clicked by a person rather than sent by a script, is not yet tried.
+
+![The tray prompt for git fetch --upload-pack on the test VM, with the countdown at 83 seconds](docs/media/tray-prompt-fetch.png)
 
 ## One live run, as a tree
 

@@ -506,7 +506,7 @@ Claude Code's own preamble of about 600 characters, and the command Claude typed
 its command line, so only git's command line says what is being asked. The tray app now collapses repeated programs
 (`bash ×3`) and puts the parents' command lines behind a details link.
 
-Not tested: the tray app's dialog with a human at the VM, and an approval for a window. Windows reused pid 9136 in this
+Not tested in this run: the tray app's dialog with a human at the VM, and an approval for a window (both in F39). Windows reused pid 9136 in this
 run, for a refused process of the agent's desktop session and then for the second fetch; tests/live.rs counts it once.
 
 ## F38. Watch mode sees what the driver sees, from Windows' own kernel trace
@@ -532,3 +532,23 @@ Checked on the test VM, 2026-12-17, Claude Code 2.1.345.
   them as spaces.
 - **Timing.** The session flushes once a second, so an event can arrive up to about a second after the start (not
   measured). For a process that has already exited by then, only the SID in the event is known, not its groups.
+
+## F39. A person answered in the tray app; an approval for a window covered every retry
+
+ask2-live (2026-12-17, Claude Code 2.1.345, enforcing; `traces/live-ask2-live.log` and `.jsonl`,
+`traces/trace-ask2-live.jsonl`; the ask1 steps). TimAsAdmin was signed in to the VM over Remote Desktop with the tray
+app running, and answered the prompts in its dialog (`docs/media/tray-prompt-fetch.png`).
+
+- **The dialog.** It came to the front by itself; no other window was open, so whether it comes in front of other
+  programs is not yet known. It showed the family line as `pedigree-run → claude → bash ×3 → git.exe`, the command
+  line, the program, its signer, the rule, and a countdown in its footer.
+- **The push, approved for 15 minutes** (51 seconds after the prompt appeared). Both later tries of the same push ran
+  with no new prompt (`ALLOW ... approved:`, pids 13212 and 17384), each with its transport processes.
+- **The fetch, approved once** (87 seconds after its prompt). Its retry ran (pid 6760). The answers were meant to be
+  "once" and "deny"; the person chose differently, and the service did exactly what was chosen.
+- **The audit log** on the VM (`C:\pedigree\ask-audit.log`) records both prompts, both answers, the approval's scope
+  ("for 15 minutes", "for once") and the answering account's SID.
+- Claude's report: steps 1 and 5 failed with "Permission denied"; the retries succeeded.
+
+Not tested: Deny clicked by a person (F37 tested it with a script), and a prompt that lapses unanswered.
+

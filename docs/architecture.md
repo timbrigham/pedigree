@@ -15,7 +15,7 @@
 | **Policy service** (`src/bin/pedigree-svc.rs`) | working with the driver on the test VM | Runs the engine for the driver; finds each start's SIDs and signer, and writes a live trace. Keeps the prompt queue for ask rules and serves it on `\\.\pipe\pedigree-ask` |
 | **Watch mode** (`src/bin/pedigree-watch.rs`) | tested live on the test VM (F38) | The engine on Windows' kernel trace (ETW), with no driver: prints what the policy would decide, blocks nothing (D25) |
 | **Prompt queue** (`src/ask.rs`) | tested (synthetic) | Holds starts an ask rule refused; enforces the policy's `[ask]` section on every answer: who, how long, how many (D24) |
-| **Tray app** (`src/bin/pedigree-tray.rs`) | built; pipe access tested on Windows; not yet tried live | Runs in the approver's session; shows each prompt and relays the answer. Decides nothing |
+| **Tray app** (`src/bin/pedigree-tray.rs`) | tried live on the test VM with a person answering (F39) | Runs in the approver's session; shows each prompt and relays the answer. Decides nothing |
 
 ## The engine is a state machine
 
