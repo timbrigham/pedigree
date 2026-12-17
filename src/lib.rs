@@ -7,6 +7,8 @@ pub mod ask;
 pub mod cmdline;
 pub mod engine;
 pub mod glob;
+#[cfg(windows)]
+pub mod os;
 pub mod policy;
 pub mod replay;
 
