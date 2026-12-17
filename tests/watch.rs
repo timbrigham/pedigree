@@ -1,5 +1,5 @@
 //! Watch mode (decisions D25) against the same run recorded another way. During the run watch1 (docs/testing/steps/
-//! work1.md, Claude Code 2.1.345, driver in audit mode) pedigree-watch ran on the VM with the draft policy and logged
+//! work1.md, Claude Code 2.1.345, the service on its audit policy) pedigree-watch ran on the VM with the draft policy and logged
 //! its decisions to traces/watch-watch1.log and its own trace to traces/watch-watch1.jsonl, while Sysmon recorded
 //! traces/trace-watch1.jsonl. Both sources must give the same refusals.
 
@@ -41,8 +41,8 @@ fn refused_by_replay(trace: &str) -> BTreeSet<u32> {
 
 #[test]
 fn watch_mode_agrees_with_the_sysmon_recording() {
-    // Two icacls calls run as the agent by run-on-vm.ps1 itself, and the `git config core.hooksPath` that work1-live
-    // also refused.
+    // Two icacls calls that run-on-vm.ps1 runs as TimAsAdmin over WinRM (a root in the draft), and the
+    // `git config core.hooksPath` that work1-live also refused.
     let watch = refused_by_watch();
     assert_eq!(watch, refused_by_replay("traces/trace-watch1.jsonl"), "watch (left) and the Sysmon replay (right) differ");
     assert_eq!(watch.len(), 3);

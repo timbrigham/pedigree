@@ -513,16 +513,22 @@ run, for a refused process of the agent's desktop session and then for the secon
 
 Checked on the test VM, 2026-12-17, Claude Code 2.1.345.
 
-- **Which ETW events carry the command line.** The kernel's own Process Start event (the system trace provider,
-  version 4) carries the process id, parent id, the user's SID and the full command line, but only a 15-character
-  image name. In the same test, the Microsoft-Windows-Kernel-Process provider's events did not contain the command line. Watch mode
-  therefore takes the full image path from the kernel's image-load event for the process's first `.exe`.
-- **The same run, two recorders.** During watch1 (docs/testing/steps/work1.md, driver in audit mode),
+- **Which ETW events carry the command line** (`traces/etw-probe-2026-12-17.txt`: both providers traced while
+  `cmd.exe /c echo` ran with a marker). The kernel's own Process Start event (the system trace provider, version 4)
+  carries the process id, parent id, the user's SID and the full command line, but only the image's file name, not
+  its path. The Microsoft-Windows-Kernel-Process provider's start event (version 3) has the full image path and no
+  command line. Watch mode therefore takes the full image path from the kernel's image-load event for the process's
+  first `.exe`.
+- **The same run, two recorders.** During watch1 (docs/testing/steps/work1.md; run-on-vm.ps1 without `-Enforce`, so
+  the service stayed on its audit policy),
   `pedigree-watch` ran with the draft policy (`traces/watch-watch1.log`, its own trace `traces/watch-watch1.jsonl`)
   while Sysmon recorded `traces/trace-watch1.jsonl`. Over about 240 decisions in the agent's tree, both refused the
-  same three processes: two `icacls` calls that run-on-vm.ps1 itself runs as the agent, and the
+  same three processes: two `icacls` calls that run-on-vm.ps1 runs as TimAsAdmin over WinRM to hand the work folder
+  to the agent (in scope because the draft counts a WinRM session as a root), and the
   `git config core.hooksPath` that work1-live also refused. The only differences: replay reports the children of a
   refused process as cascades, where watch mode, which blocks nothing, follows them; and watch mode also printed the
-  wrapper's own start, which `--trees-only` hides. tests/watch.rs checks both traces.
+  wrapper's own start, which `--trees-only` hides. tests/watch.rs checks both traces. The log was written by a build
+  that printed line breaks inside a command line as they were (a `python -c` script); the committed build prints
+  them as spaces.
 - **Timing.** The session flushes once a second, so an event can arrive up to about a second after the start (not
   measured). For a process that has already exited by then, only the SID in the event is known, not its groups.

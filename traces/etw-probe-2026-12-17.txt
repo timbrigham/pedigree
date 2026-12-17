@@ -1,0 +1,87 @@
+﻿=== NT Kernel Logger (system trace provider), events containing the marker: 2
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
+		<EventID>0</EventID>
+		<Version>4</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>1</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-17T14:42:26.885507200-08:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="11928" ThreadID="1736" ProcessorID="1" KernelTime="30" UserTime="15" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="UniqueProcessKey">0xFFFFB50D186790C0</Data>
+		<Data Name="ProcessId">0x1750</Data>
+		<Data Name="ParentId">0x2E98</Data>
+		<Data Name="SessionId">       0</Data>
+		<Data Name="ExitStatus">259</Data>
+		<Data Name="DirectoryTableBase">0x13DF57000</Data>
+		<Data Name="Flags">       0</Data>
+		<Data Name="UserSID">\\WINDEV2407EVAL\TimAsAdmin</Data>
+		<Data Name="ImageFileName">cmd.exe</Data>
+		<Data Name="CommandLine">&quot;C:\Windows\system32\cmd.exe&quot; /c &quot;echo pedigreeprobemarker 4242 &gt; nul&quot;</Data>
+		<Data Name="PackageFullName"></Data>
+		<Data Name="ApplicationId"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Opcode>Start</Opcode>
+		<Provider>MSNT_SystemTrace</Provider>
+		<EventName xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">Process</EventName>
+	</RenderingInfo>
+	<ExtendedTracingInfo xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">
+		<EventGuid>{3d6fa8d0-fe05-11d0-9dda-00c04fd7ba7c}</EventGuid>
+	</ExtendedTracingInfo>
+</Event>
+=== Microsoft-Windows-Kernel-Process (keyword 0x10): 14 events; containing the marker: 0
+=== its ProcessStart event for cmd.exe:
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft-Windows-Kernel-Process" Guid="{22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716}" />
+		<EventID>1</EventID>
+		<Version>3</Version>
+		<Level>4</Level>
+		<Task>1</Task>
+		<Opcode>1</Opcode>
+		<Keywords>0x8000000000000010</Keywords>
+		<TimeCreated SystemTime="2026-12-17T14:42:26.885506000-08:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="11928" ThreadID="1736" ProcessorID="1" KernelTime="30" UserTime="15" />
+		<Channel>Microsoft-Windows-Kernel-Process/Analytic</Channel>
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="ProcessID">    5968</Data>
+		<Data Name="ProcessSequenceNumber">8016</Data>
+		<Data Name="CreateTime">2026-12-17T22:42:26.885475400Z</Data>
+		<Data Name="ParentProcessID">   11928</Data>
+		<Data Name="ParentProcessSequenceNumber">8010</Data>
+		<Data Name="SessionID">       0</Data>
+		<Data Name="Flags">       0</Data>
+		<Data Name="ProcessTokenElevationType">       1</Data>
+		<Data Name="ProcessTokenIsElevated">       1</Data>
+		<Data Name="MandatoryLabel">S-1-16-12288</Data>
+		<Data Name="ImageName">\Device\HarddiskVolume4\Windows\System32\cmd.exe</Data>
+		<Data Name="ImageChecksum">0x5B210</Data>
+		<Data Name="TimeDateStamp">0xBD84617C</Data>
+		<Data Name="PackageFullName"></Data>
+		<Data Name="PackageRelativeAppId"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Level>Information </Level>
+		<Opcode>Start </Opcode>
+		<Keywords>
+			<Keyword>WINEVENT_KEYWORD_PROCESS</Keyword>
+		</Keywords>
+		<Task>ProcessStart</Task>
+		<Message>Process 5968 started at time &#8206;2026&#8206;-&#8206;12&#8206;-&#8206;17T22:42:26.885475400Z by parent 11928 running in session 0 with name \Device\HarddiskVolume4\Windows\System32\cmd.exe. </Message>
+		<Channel>Microsoft-Windows-Kernel-Process/Analytic</Channel>
+		<Provider>Microsoft-Windows-Kernel-Process </Provider>
+	</RenderingInfo>
+</Event>
+=== Claude Code on the VM:
+2.1.345 (Claude Code)

@@ -303,7 +303,7 @@ second source of policy. It also means a prompt the human cannot see in time is 
 
 Trying pedigree took a disposable VM, test signing and Secure Boot off, because every way in went through the driver.
 Few people will do that to see whether the tool is worth their time. `pedigree-watch` runs the same engine and policy
-on any Windows machine, as an administrator, with nothing installed: it reads process starts from Windows' own
+on an ordinary 64-bit Windows machine (tried so far only on the test VM), as an administrator, with nothing installed: it reads process starts from Windows' own
 kernel trace (ETW) and prints what the policy would decide for each start in an agent tree.
 
 - **It never blocks, and never will.** D5 ruled out ETW for enforcement because an ETW event arrives after the process

@@ -386,6 +386,17 @@ mod win {
         }
 
         #[test]
+        fn an_image_load_is_read() {
+            let mut d = vec![0u8; 56];
+            d[16..20].copy_from_slice(&4242u32.to_le_bytes());
+            for u in r"\Device\HarddiskVolume4\Windows\System32\cmd.exe".encode_utf16().chain(Some(0)) {
+                d.extend(u.to_le_bytes());
+            }
+            let Some((path, _)) = utf16_at(&d, 56) else { panic!() };
+            assert_eq!((u32_at(&d, 16), path.as_str()), (Some(4242), r"\Device\HarddiskVolume4\Windows\System32\cmd.exe"));
+        }
+
+        #[test]
         fn a_cut_payload_is_dropped() {
             let d = payload(true);
             assert!(parse_start(&d[..d.len() - 4], 4).is_none());
