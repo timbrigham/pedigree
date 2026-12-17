@@ -298,3 +298,26 @@ The file is laid out so GPO or Intune can deploy it later.
 
 What it rules out: approving from the agent's own session, approvals that outlive their window, and the tray as a
 second source of policy. It also means a prompt the human cannot see in time is a refusal, never an allow.
+
+## D25. A watch mode with no driver, which never blocks (2026-12-17)
+
+Trying pedigree took a disposable VM, test signing and Secure Boot off, because every way in went through the driver.
+Few people will do that to see whether the tool is worth their time. `pedigree-watch` runs the same engine and policy
+on any Windows machine, as an administrator, with nothing installed: it reads process starts from Windows' own
+kernel trace (ETW) and prints what the policy would decide for each start in an agent tree.
+
+- **It never blocks, and never will.** D5 ruled out ETW for enforcement because an ETW event arrives after the process
+  has run. That holds: watch mode only reports, and its output says so. Killing a process after the event would be
+  ETW watch-and-kill, which D5 rejected.
+- **The policy runs in audit mode whatever its file says,** so a refused process's children are still followed, as
+  they would really run.
+- **A tree starts at the policy's root program** (`claude`) when its parent is in no tree, as if the wrapper had
+  started it, so the wrapper's own refusals are shown too. With no wrapper installed, this is the only way to know
+  where a session begins.
+- **What it learns is weaker than the driver's.** The parent is the reported parent, which a creator can choose (the
+  driver uses the creating process). Group SIDs and the signer are read after the event, so a short-lived process
+  may show only its user SID, and a file swapped in between shows the new file's signer.
+- **Its trace replays.** With `--trace` it writes the replay format, so anyone can record a session on their own
+  machine and test a policy against it.
+
+What it rules out: presenting watch mode as protection. It shows what pedigree would do; the driver is what does it.

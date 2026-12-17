@@ -200,6 +200,23 @@ policy is in audit mode), `AUDIT-ASK`, or `CASCADE` (its
 parent was refused, so it would never have run), then the process id, the edge or the reason, and the command line.
 The recordings in `traces/` replay the same way; the oldest were made before the launcher existed.
 
+### See what it would do on your own machine
+
+`pedigree-watch` needs no driver and changes nothing: it reads process starts from Windows' own kernel trace and
+prints what the policy would decide for each process Claude Code starts. It cannot block anything; it only shows
+(decisions D25). In a PowerShell window run as administrator:
+
+```
+cargo build --release --bin pedigree-watch
+.\target\release\pedigree-watch.exe policy\claude-code-draft.toml --trace my-session.jsonl
+```
+
+Then start Claude Code in another window and work as usual. Each line is `ALLOW`, `DENY` or `ASK`, as in replay. The
+draft policy names the paths of the test VM's installs. If Claude Code lives elsewhere on your machine, watch mode
+prints a note saying so; a program found elsewhere shows as `DENY ... is not a declared program`. Either way, the
+path goes in the policy. On the test VM, watch mode and Sysmon
+recorded the same session with the same refusals (findings F38). The trace it writes replays like any other.
+
 To record your own trace, see [docs/testing/](docs/testing/README.md). Building and loading the driver is in
 [docs/driver.md](docs/driver.md); it needs test signing and Secure Boot off, so only ever on a disposable VM.
 
@@ -211,6 +228,7 @@ To record your own trace, see [docs/testing/](docs/testing/README.md). Building 
 | `src/bin/replay.rs` | Replays a recorded trace through a policy and prints each decision |
 | `src/bin/pedigree-svc.rs` | The policy service: answers the driver for every process start, with the same engine |
 | `src/bin/pedigree-run.rs` | The launcher every session starts from |
+| `src/bin/pedigree-watch.rs` | Watch mode: the same engine on Windows' kernel trace, with no driver; reports, never blocks |
 | `src/bin/pedigree-tray.rs`, `src/ask.rs` | The approver's tray app, and the prompt queue the service keeps for it |
 | `driver/` | The kernel driver: a process-creation callback (`PsSetCreateProcessNotifyRoutineEx`) that asks the service and applies its answer; a file-system minifilter only for its communication port |
 | `policy/claude-code-draft.toml` | The policy for Claude Code on Windows, built from recordings, in audit mode |

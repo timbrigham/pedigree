@@ -13,6 +13,7 @@
 | **Driver** (`driver/`) | loaded on the test VM; blocked live in a short enforce test | Kernel process-creation callback that asks the service before each process runs (docs/driver.md) |
 | **Network egress** | out of scope (D13) | Left to the organization's gateway or firewall; a per-account firewall rule is stubbed in `tools/egress-block.ps1` (docs/network.md) |
 | **Policy service** (`src/bin/pedigree-svc.rs`) | working with the driver on the test VM | Runs the engine for the driver; finds each start's SIDs and signer, and writes a live trace. Keeps the prompt queue for ask rules and serves it on `\\.\pipe\pedigree-ask` |
+| **Watch mode** (`src/bin/pedigree-watch.rs`) | tested live on the test VM (F38) | The engine on Windows' kernel trace (ETW), with no driver: prints what the policy would decide, blocks nothing (D25) |
 | **Prompt queue** (`src/ask.rs`) | tested (synthetic) | Holds starts an ask rule refused; enforces the policy's `[ask]` section on every answer: who, how long, how many (D24) |
 | **Tray app** (`src/bin/pedigree-tray.rs`) | built; pipe access tested on Windows; not yet tried live | Runs in the approver's session; shows each prompt and relays the answer. Decides nothing |
 
