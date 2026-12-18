@@ -305,3 +305,7 @@ To record your own trace, see [docs/testing/](docs/testing/README.md). Building 
 - [Testing](docs/testing/README.md): how every result is tested, the steps behind each recorded run
 - [Test VM](docs/testing/vm.md): how the test machine is built, and how to record a trace
 - [Prior art](docs/research/prior-art.md): related work, and the Windows facts checked against Microsoft's docs
+
+## License
+
+MIT. See [LICENSE](LICENSE).
