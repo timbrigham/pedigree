@@ -248,3 +248,20 @@ fn a_person_denying_in_the_tray_live() {
     assert!(audit.lines().any(|l| l.contains("DENIED id=1797553172360 by S-1-5-21-3207950906-1600682374-168516707-1001")));
 }
 
+#[test]
+fn a_prompt_left_to_lapse_live() {
+    // lapse1-live: steps docs/testing/steps/lapse1.md, one fetch with --upload-pack, then 200 seconds of sleep, so the
+    // prompt runs out while the service still holds it. No one answered (findings F41). Nothing was approved, so live
+    // and replay agree with no adjustment; the other three refusals are the agent's desktop session (F12).
+    assert_eq!(agree("lapse1-live", &[]), 1 + 3);
+    let audit = std::fs::read_to_string("traces/ask-audit-2026-12-17.log").unwrap();
+    let at = |what: &str| -> u64 {
+        let line = audit.lines().find(|l| l.contains(what)).unwrap();
+        line.split(' ').next().unwrap().parse().unwrap()
+    };
+    let asked = at("ASK id=1797555334655");
+    let expired = at("EXPIRED id=1797555334655");
+    assert!((120..=125).contains(&(expired - asked)), "expired {} s after the prompt opened", expired - asked);
+    assert!(!audit.lines().any(|l| l.contains("1797555334655") && (l.contains("APPROVED") || l.contains("DENIED"))));
+}
+

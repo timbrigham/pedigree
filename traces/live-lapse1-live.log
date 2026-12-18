@@ -1,0 +1,66 @@
+connected to \PedigreePort
+ask pipe: listening on \\.\pipe\pedigree-ask
+ALLOW pid   7700  <untracked> -> pedigree-run  "C:\Program Files\pedigree\pedigree-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\
+ALLOW pid  16916  pedigree-run -> conhost      \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  16824  pedigree-run -> claude       "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid   1684  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid  14964  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  17916  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid   7488  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && export TEMP='
+ALLOW pid  16456  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid  16772  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   9940  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid  11140  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid  11120  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid  17284  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   5564  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init --bare remote.git
+ALLOW pid  13952  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid   3744  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid  10636  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid  14832  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init repo
+ALLOW pid  14900  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid   5396  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" add README.md
+ALLOW pid   6188  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid   9160  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" -c user.name=test -c user.email=test@example.com commit -m "Initial commit"
+ALLOW pid   2004  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid  15168  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid   8048  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" branch -M main
+ALLOW pid  17472  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid   3436  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" remote add origin ../remote.git
+ALLOW pid  11904  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid  11888  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" push -u origin main
+ALLOW pid  17952  git -> bash                  "C:/Program Files/Git/usr/bin/sh.exe" -c "git-receive-pack '../remote.git'" "git-receive-pack '../remote.git'"
+ALLOW pid   4480  bash -> git-transport        "C:\Program Files\Git\ucrt64\bin\git-receive-pack.exe" ../remote.git
+ALLOW pid  15184  git -> git                   git pack-objects --revs --stdout --thin --delta-base-offset --quiet
+ALLOW pid   6192  git-transport -> git         git unpack-objects --pack_header=2,3 -q
+ALLOW pid   4560  git-transport -> git         git rev-list --objects --stdin --not --exclude-hidden=receive --all --quiet --alternate-refs
+ALLOW pid   5216  git -> git                   git --git-dir=C:/Users/agent/work/lapse1-live/remote.git for-each-ref --format=%(objectname)
+ALLOW pid  13576  git-transport -> git         git maintenance run --auto --quiet --detach
+ALLOW pid  14480  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && export TEMP='
+ALLOW pid   4396  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ALLOW pid   8204  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  15804  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797555340905-33n43c.sh 2>/dev/null || true && ex
+ASK   pid  12136  git: fetch with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" fetch --upload-pack=git-upload-pack origin (prompt 1797555334655)
+ALLOW pid   8848  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   2368  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   4892  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   8644  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  15068  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\sleep.exe" 100
+ALLOW pid  15812  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  14644  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  17752  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  18128  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   4360  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  13648  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" --exec-path
+ALLOW pid  11508  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  12972  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid  15708  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -lc "echo \"$PATH\""
+ALLOW pid   8324  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\locale.exe" -uU
+DENY  pid  10588  'C:\Windows\System32\smartscreen.exe' is not a declared program C:\Windows\System32\smartscreen.exe -Embedding
+DENY  pid   8228  'C:\Windows\System32\smartscreen.exe' is not a declared program C:\Windows\System32\smartscreen.exe -Embedding
+ALLOW pid  13356  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS= \builtin 
+ALLOW pid   6220  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid  14548  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  14452  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404 )) && \builtin printf . >> \"$__CLAUDE_MARK_PATH\" && IFS
+ALLOW pid   6768  bash -> gnu-tools            "C:\Program Files\Git\usr\bin\sleep.exe" 100
+DENY  pid  17464  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.DesktopSpotlight.AppXz2j21w56bgxkgsjhtn7zkjsepq96erz2.mca

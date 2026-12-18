@@ -584,5 +584,30 @@ then the same fetch 90 seconds later. Every fetch was refused, and Claude report
   answer to it would reach no prompt (`Queue::handle` answers "no open prompt").
 
 Not tested: a prompt that lapses unanswered while the service still holds it; no run on 2026-12-17 logged `EXPIRED`
-(`traces/ask-audit-2026-12-17.log`).
+(`traces/ask-audit-2026-12-17.log`). Tested afterwards in lapse1-live (F41).
+
+## F41. A prompt left unanswered lapsed on time; the tray app's Quit works
+
+lapse1-live (2026-12-17, Claude Code 2.1.345 on the VM, enforcing; `traces/live-lapse1-live.log` and `.jsonl`,
+`traces/trace-lapse1-live.jsonl`, `traces/ask-audit-2026-12-17.log`, `traces/reports-2026-12-17.md`). Steps
+docs/testing/steps/lapse1.md: one `git fetch --upload-pack=git-upload-pack`, then two sleeps of 100 seconds, so the
+prompt would run out while the run, and so the service, was still going. The tray app ran in TimAsAdmin's Remote
+Desktop session. Claude watched that session through computer use and answered nothing, and the audit log records no
+answer from anyone.
+
+- **The dialog.** It showed a countdown in its footer, read "Closes in 4 s" in a screenshot
+  (`docs/media/tray-prompt-lapsing.jpg`), and was gone from the screen six seconds later.
+- **The service.** The audit log records `ASK id=1797555334655` and, 121 seconds later, `EXPIRED` for the same
+  prompt, with no `APPROVED` or `DENIED` for it. By the code, the queue drops a prompt at the first request it handles
+  after `prompt_seconds` (120) have passed, so the logged time can trail the limit by a little.
+- **The command.** The fetch was refused; Claude reported "Permission denied" for it and success for both sleeps. The
+  fetch was not tried again, so this run does not show what a retry after a lapse does.
+- **No `EXPIRED` after a restart.** The last prompt of ask5-live (1797553172361, F40) has no `EXPIRED` line: the
+  service was restarted after that run, before its 120 seconds were up, and the restart empties the queue.
+
+**Quit.** Tested the same day, outside any run, by Claude through computer use. Right-clicking the tray icon shows one
+item, "Quit pedigree-tray (prompts will then be refused)". Clicking it removed the icon. Over WinRM afterwards, the
+tray process was gone, its scheduled task (`pedigree-tray-TimAsAdmin`) was back to Ready with last result 0, and
+nothing had started it again; `Start-ScheduledTask` brought it back. Not tested: that a prompt raised while the tray app
+is stopped is refused, as the menu says.
 
