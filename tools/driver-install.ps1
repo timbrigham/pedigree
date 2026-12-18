@@ -8,7 +8,7 @@
 
   Install: trusts the test certificate (Root and TrustedPublisher, machine-wide), copies the driver to
   System32\drivers, and registers it as a file-system minifilter with an instance at a test altitude. Then loads it.
-  Needs test signing on (`bcdedit /set testsigning on`, then a reboot), which needs Secure Boot off.
+  Needs test signing on (the TestSigning step of vm-setup.ps1, then a restart), which needs Secure Boot off.
 
   The driver fails open (docs/driver.md): loaded with no service connected, it allows everything.
 
@@ -28,7 +28,7 @@ function Test-TestSigning { (bcdedit /enum '{current}' | Select-String 'testsign
 
 switch ($Action) {
     'Install' {
-        if (-not (Test-TestSigning)) { throw 'test signing is off: bcdedit /set testsigning on, reboot (Secure Boot must be off)' }
+        if (-not (Test-TestSigning)) { throw 'test signing is off: run vm-setup.ps1 -Step TestSigning, then restart (Secure Boot must be off)' }
         # .NET's store class, not Import-Certificate or certutil: on the VM, LocalMachine\TrustedPublisher did not exist
         # yet, and both of those fail on a missing store. Opening it for writing creates it.
         $cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$PSScriptRoot\pedigree-test.cer"

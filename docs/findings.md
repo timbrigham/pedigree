@@ -776,3 +776,43 @@ Screenshots: `docs/media/demo-prompt-over-decisions.jpg` (the prompt in front of
 green then grey: the decisions window printed an approved line under both of its colour rules. Fixed in
 `tools/demo-viewer.ps1` after the run. The summary's count of allowed starts counts every ALLOW line in the service's
 log, the wrapper's own start and the approved ones included; its label was corrected after the run as well.
+
+## F48. vm-setup.ps1 run end to end on a fresh VM: four gaps, now in the script
+
+2026-12-18, on a second Hyper-V VM, `pedigree-fresh`, imported from an export of the test VM's `baseline-clean`
+checkpoint (the image as delivered, before any setup). Secure Boot was turned off on the host first. The script was
+run over PowerShell Direct as TimAsAdmin, with `tools/` and the release builds of `pedigree-run.exe` and
+`pedigree-tray.exe` copied to `C:\setup\tools`.
+
+- **A fresh image will not run the script.** Its execution policy refuses scripts, so `.\vm-setup.ps1` failed before
+  its first step. The DeveloperMachine step sets Bypass machine-wide, but only from inside the script. The docs now
+  start with `Set-ExecutionPolicy -Scope Process Bypass -Force`.
+- **The Sysmon step stopped with an empty error, and Sysmon was not installed.** Run again with its output redirected,
+  Sysmon wrote its banner to stderr and its message to stdout. Windows PowerShell under `$ErrorActionPreference =
+  'Stop'` treats a native program's stderr as an error, the likely cause. The step now runs Sysmon through
+  `Start-Process` and checks its exit code; on the second try Sysmon64 was running.
+- **Test signing, the driver and the service were in no script.** On the test VM they were done by hand. Three steps
+  are added: TestSigning (refuses while Secure Boot is on; the last default step), and Driver and Service, run after
+  a restart. Service registers the `pedigree-svc` task with the test VM's command line and settings (SYSTEM, the draft
+  policy, audit mode), and also lets it start on battery power.
+- **`bcdedit /set testsigning on` did not stick.** Run from PowerShell, it exited 0, but after a restart with
+  `Restart-VM -Force` (a hard reset) the entry had no testsigning line. A second try showed none right afterwards, nor
+  after a clean restart. Through `cmd /c` with `{current}` named, the entry showed `testsigning Yes` at once and kept it
+  through a restart from `Stop-VM` and `Start-VM`. Why the first form failed was not established. The step now uses
+  the second form and checks the entry afterwards. That form was first typed by hand; afterwards, with the value
+  deleted, the step itself set it again and the entry showed `testsigning Yes`.
+
+With those changes every default step, then Driver and Service, ran (FixedAddress was not run): the downloads'
+signatures were valid (Git for Windows 2.56.1.2, Python 3.15.3,
+Node.js 26.15.1, VS Code), the agent account and AgentClaude group were made, the wrapper and tray app installed,
+five canaries planted, `C:\pedigree` locked down, the driver loaded at altitude 385299, and the service reported
+"connected to \PedigreePort" and the ask pipe listening. `whoami.exe`, started as `agent` with `Start-Process
+-Credential` from the setup session, was logged `AUDIT ... is not a declared program`. So the service
+took it into scope and judged it, and audit mode let it start. Whether its account or its parent put it in scope was not
+established: the draft policy lists the WinRM host (`wsmprovhost.exe`) among its wrappers, and the parent's image was
+not recorded. whoami itself then exited with 0xC0000142, a DLL initialisation failure, not investigated;
+pedigree's log shows no refusal of it.
+
+Not covered: Claude Code was not installed or signed in (that needs a person), no Claude session ran under the
+driver, and Windows Update was not run. The agent's SIDs matched the policy's only because the new VM is a copy of the
+test VM's image and shares its machine SID; a VM from another image needs its own in the policy.

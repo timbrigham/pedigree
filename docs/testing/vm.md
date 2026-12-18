@@ -17,12 +17,25 @@ like an ordinary, messy developer machine (decision D7).
 
 ## Building it
 
-`tools/vm-setup.ps1` holds every setup step, each as a function. On the VM, in an elevated Windows PowerShell, with
-`tools/` copied over:
+`tools/vm-setup.ps1` holds every setup step, each as a function. Turn Secure Boot off on the host first
+(`Set-VMFirmware -VMName <vm> -EnableSecureBoot Off`, with the VM off). On the VM, in an elevated Windows PowerShell,
+with `tools/` copied over together with `pedigree-run.exe` and `pedigree-tray.exe` from `cargo build --release`:
 
 ```
+Set-ExecutionPolicy -Scope Process Bypass -Force
 .\vm-setup.ps1 -AgentPassword (Read-Host -AsSecureString 'agent password')
 ```
+
+A fresh image refuses to run scripts, hence the first line. The last default step turns test signing on, which takes
+effect at the next start. Restart the VM, then copy `pedigree.sys` and `pedigree-test.cer` (tools/sign-driver.ps1), `pedigree-svc.exe` and
+`policy/claude-code-draft.toml` into the same folder and run:
+
+```
+.\vm-setup.ps1 -Step Driver, Service
+```
+
+That installs and loads the driver and starts the service as SYSTEM, in audit mode. The policy names the agent and the
+approvers by SID: on a VM built from another image, replace them with that VM's (the Accounts step prints the agent's).
 
 Then, as `agent`, install and sign in to Claude Code:
 
@@ -31,8 +44,9 @@ winget install --id Anthropic.ClaudeCode --exact --source winget --scope user
 claude          # first run: sign in
 ```
 
-The steps were first run one at a time over WinRM. The collected script has not yet been run end to end on a fresh
-VM.
+The steps were first run one at a time over WinRM. On 2026-12-18 the script was run end to end on a second VM,
+`pedigree-fresh`, imported from an export of this VM's `baseline-clean` checkpoint (findings F48); it does not yet
+install Claude Code, which needs a person to sign in.
 
 Things the script does not do:
 - Windows Update (the Update API refuses remote sessions; it was run from a SYSTEM scheduled task with the

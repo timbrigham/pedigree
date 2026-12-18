@@ -6,13 +6,26 @@
   Run on the VM, in an elevated Windows PowerShell, from the folder holding this script. Each step is a function and
   can be run alone with -Step. Steps run in the order listed, and each one is safe to run again.
 
-  This script collects the steps that were run by hand over WinRM on 2026-12-15 (see docs/testing/vm.md). It has not yet
-  been run end to end on a fresh VM.
+  This script collects the steps that were run by hand over WinRM from 2026-12-15 (see docs/testing/vm.md), and was
+  first run end to end on a fresh VM on 2026-12-18 (findings F48). A fresh
+  Windows image refuses to run scripts, so start it with a process-scoped bypass (the DeveloperMachine step then sets
+  Bypass machine-wide):
+
+    Set-ExecutionPolicy -Scope Process Bypass -Force
+    .\vm-setup.ps1 -AgentPassword (Read-Host -AsSecureString 'agent password')
+
+  The default steps end with TestSigning, which needs a restart. After it, run the driver and the service:
+
+    .\vm-setup.ps1 -Step Driver, Service
 
   Every download's Authenticode signature is checked before it is run.
 
 .PARAMETER Step
-  Steps to run. Default: all but FixedAddress, in order.
+  Steps to run. Default: all but Driver, Service and FixedAddress, in order.
+
+.PARAMETER DriverDir
+  Folder holding pedigree.sys and pedigree-test.cer (tools/sign-driver.ps1 on the host), pedigree-svc.exe
+  (`cargo build --release`) and claude-code-draft.toml. Needed by the Driver step. Default: this script's folder.
 
 .PARAMETER AgentPassword
   Password for the agent account. Needed by the Accounts step.
@@ -29,10 +42,11 @@
 #>
 param(
     # FixedAddress is not in the default list: it needs the second adapter that tools/vm-network.ps1 adds from the host,
-    # and that script runs it.
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging', 'FixedAddress')]
-    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging'),
+    # and that script runs it. Driver and Service need the restart that TestSigning asks for.
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging', 'TestSigning', 'Driver', 'Service', 'FixedAddress')]
+    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging', 'TestSigning'),
     [securestring]$AgentPassword,
+    [string]$DriverDir = $PSScriptRoot,
     [string]$WrapperPath = "$PSScriptRoot\pedigree-run.exe",
     [string]$TrayPath = "$PSScriptRoot\pedigree-tray.exe",
     [string[]]$Approvers = @('TimAsAdmin', 'User'),
@@ -154,11 +168,12 @@ function Invoke-Sysmon {
     if ((Get-AuthenticodeSignature $exe).Status -ne 'Valid') { throw 'Sysmon signature not valid' }
     New-Item -ItemType Directory -Force "$Root\tools" | Out-Null
     Copy-Item "$PSScriptRoot\sysmon-config.xml", "$PSScriptRoot\sysmon-to-trace.ps1" "$Root\tools\" -Force
-    if (Get-Service Sysmon64 -ErrorAction SilentlyContinue) {
-        & $exe -c "$Root\tools\sysmon-config.xml"
-    } else {
-        & $exe -accepteula -i "$Root\tools\sysmon-config.xml"
-    }
+    # Through Start-Process: Sysmon writes its banner to stderr, which Windows PowerShell under 'Stop' takes for an
+    # error. Run directly on a fresh VM (2026-12-18), the step stopped and Sysmon was not installed (findings F48).
+    $verb = if (Get-Service Sysmon64 -ErrorAction SilentlyContinue) { @('-c') } else { @('-accepteula', '-i') }
+    $p = Start-Process $exe -ArgumentList ($verb + "`"$Root\tools\sysmon-config.xml`"") -Wait -PassThru -NoNewWindow `
+        -RedirectStandardOutput "$Downloads\sysmon.out" -RedirectStandardError "$Downloads\sysmon.err"
+    if ($p.ExitCode) { Get-Content "$Downloads\sysmon.out", "$Downloads\sysmon.err"; throw "Sysmon exit $($p.ExitCode)" }
 }
 
 function Invoke-Wrapper {
@@ -229,6 +244,50 @@ function Invoke-Logging {
     # The Task Scheduler's operational log is off by default. Without it nothing records why a task did or did not run
     # (findings F20).
     wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
+}
+
+function Invoke-TestSigning {
+    # Windows loads the test-signed driver only with test signing on, which needs Secure Boot off (set on the Hyper-V
+    # host). Disposable VM only: see docs/driver.md.
+    $sb = try { Confirm-SecureBootUEFI } catch { $false }
+    if ($sb) { throw 'Secure Boot is on: turn it off on the host (Set-VMFirmware -EnableSecureBoot Off) first' }
+    # Through cmd, naming {current}: on a fresh VM (2026-12-18) `bcdedit /set testsigning on` from PowerShell exited 0,
+    # but the entry did not show it afterwards; the form below did, and it survived a restart (findings F48).
+    $on = { [bool](cmd /c 'bcdedit /enum {current} 2>&1' | Where-Object { $_ -match 'testsigning\s+Yes' }) }
+    if (-not (& $on)) {
+        cmd /c 'bcdedit /set {current} testsigning on 2>&1' | Out-Null
+        if ($LASTEXITCODE -or -not (& $on)) { throw "bcdedit did not turn test signing on ($LASTEXITCODE)" }
+        Write-Host 'Test signing is on from the next start. Restart, then run: .\vm-setup.ps1 -Step Driver, Service'
+    }
+}
+
+function Invoke-Driver {
+    # The driver, its certificate, the service and the draft policy go in C:\pedigree\driver, where only administrators
+    # can write (the Lockdown step). driver-install.ps1 trusts the certificate, installs the minifilter and loads it.
+    $dir = "$Root\driver"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    foreach ($f in 'pedigree.sys', 'pedigree-test.cer', 'pedigree-svc.exe', 'claude-code-draft.toml') {
+        if (-not (Test-Path "$DriverDir\$f")) { throw "Driver step needs $f in $DriverDir" }
+        Copy-Item "$DriverDir\$f" $dir -Force
+    }
+    Copy-Item "$PSScriptRoot\driver-install.ps1" $dir -Force
+    if (Get-Service pedigree -ErrorAction SilentlyContinue) { & "$dir\driver-install.ps1" -Action Load }
+    else { & "$dir\driver-install.ps1" -Action Install }
+}
+
+function Invoke-Service {
+    # pedigree-svc runs as SYSTEM from a scheduled task, with the draft policy (audit mode), logging to live-audit.log
+    # and tracing to live.jsonl. tools/run-on-vm.ps1 -Enforce swaps the policy for a run. The task has no trigger:
+    # after a restart, load the driver (fltmc load pedigree) and start the task. Until then nothing is checked.
+    $dir = "$Root\driver"
+    $cmd = "/c $dir\pedigree-svc.exe $dir\claude-code-draft.toml --trace $Root\live.jsonl > $Root\live-audit.log 2>&1"
+    $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument $cmd
+    $principal = New-ScheduledTaskPrincipal -UserId SYSTEM -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries
+    Register-ScheduledTask -TaskName 'pedigree-svc' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+    Start-ScheduledTask pedigree-svc
+    Start-Sleep 3
+    Get-Content "$Root\live-audit.log" -TotalCount 3
 }
 
 function Invoke-FixedAddress {
