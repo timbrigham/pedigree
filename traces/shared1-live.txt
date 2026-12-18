@@ -1,0 +1,28 @@
+﻿== UAC default: ConsentPromptBehaviorAdmin 5
+offered "git push --prune origin": Prompted(1797561602009)
+ask pipe: shared_account needs UAC set as decisions D26 says: administrators are not always asked (ConsentPromptBehaviorAdmin is not 2); asks stay refusals
+integrity: Mandatory Label\High Mandatory Level Label S-1-16-12288 
+pipe: MethodInvocationException: Exception calling "Connect" with "1" argument(s): "The operation has timed out."
+wrapper says: pedigree-run: refusing to start an agent elevated; run it from a window that is not "Run as administrator"
+wrapper exit: 126
+== UAC always asks: ConsentPromptBehaviorAdmin 2
+offered "git push --prune origin": Prompted(1797561609862)
+ask pipe: listening on \\.\pipe\pedigree-ask
+-- not elevated:
+integrity: Mandatory Label\Medium Mandatory Level Label S-1-16-8192 
+pipe: MethodInvocationException: Exception calling "Connect" with "1" argument(s): "Access to the path is denied."
+wrapper exit: 7
+-- elevated:
+integrity: Mandatory Label\High Mandatory Level Label S-1-16-12288 
+pipe: {"prompts":[{"id":1797561609862,"image":"c:\\program files\\git\\cmd\\git.exe","command_line":"git push --prune origin","signer":null,"lineage":[["bash","bash ./deploy.sh"]],"reason":"ask test","seconds_left":116}],"prompt_seconds":120,"max_window_minutes":15}
+wrapper says: pedigree-run: refusing to start an agent elevated; run it from a window that is not "Run as administrator"
+wrapper exit: 126
+-- elevated, after UAC was set back to 5 while serving:
+integrity: Mandatory Label\High Mandatory Level Label S-1-16-12288 
+pipe: MethodInvocationException: Exception calling "WriteLine" with "1" argument(s): "Pipe is broken."
+wrapper says: pedigree-run: refusing to start an agent elevated; run it from a window that is not "Run as administrator"
+wrapper exit: 126
+-- audit log:
+1797561602 ASK id=1797561602009 parent=bash image="c:\\program files\\git\\cmd\\git.exe" "git push --prune origin" (ask test)
+1797561609 ASK id=1797561609862 parent=bash image="c:\\program files\\git\\cmd\\git.exe" "git push --prune origin" (ask test)
+== restored: ConsentPromptBehaviorAdmin 5, pedigree-svc Running

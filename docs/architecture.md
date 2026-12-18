@@ -83,6 +83,16 @@ still listed, and closes the dialog when it is not (answered elsewhere, expired,
 approval reaches the engine before the next start is decided; "allow once" is spent by the first retry, or lapses
 after ten minutes.
 
+With `shared_account` (D26) the agent and the approver are the same account, so the SID checks cannot tell them
+apart, and elevation does instead:
+- The pipe carries a High integrity label, so a client that is not elevated cannot open it, and the service checks
+  the client's integrity again on every request. So the tray app must run elevated; no setup script starts it that
+  way yet.
+- The engine refuses any start in an agent tree whose token is at High integrity or above, and the wrapper refuses to
+  run elevated.
+- The service answers no request unless UAC is on, set to always ask administrators, on the secure desktop. It checks
+  at start and again before each request.
+
 The tray app shows the command line exactly as the agent wrote it, with control characters and the invisible and
 direction-changing characters escaped, so the agent's text cannot add lines to the dialog or reorder what is read.
 

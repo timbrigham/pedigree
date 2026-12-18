@@ -129,6 +129,60 @@ fn the_family_line_names_each_ancestor() {
     assert_eq!(line, vec![("bash".to_string(), "bash ./deploy.sh".to_string()), ("bash".to_string(), "bash".to_string())]);
 }
 
+const HIGH: &str = "S-1-16-12288";
+const MEDIUM: &str = "S-1-16-8192";
+
+fn shared() -> Engine {
+    let p = POLICY.replace("max_window_minutes = 10", "max_window_minutes = 10\nshared_account = true");
+    let mut e = Engine::new(Policy::from_toml(&p).unwrap());
+    e.on_start(&start(10, 1, WRAPPER, BASH, "bash"));
+    e
+}
+
+#[test]
+fn integrity_is_read_from_the_token_groups() {
+    use pedigree::ask::is_elevated;
+    assert!(is_elevated(&["S-1-5-21-1-2-3-1001".into(), HIGH.into()]));
+    assert!(is_elevated(&["S-1-16-16384".into()]), "System is above High");
+    assert!(!is_elevated(&["S-1-5-21-1-2-3-1001".into(), MEDIUM.into()]));
+    assert!(!is_elevated(&["S-1-16-12288x".into(), "S-1-5-32-544".into()]), "a malformed label or the Administrators group is not elevation");
+}
+
+#[test]
+fn with_a_shared_account_nothing_in_scope_runs_elevated() {
+    let mut e = shared();
+    let mut s = start(80, 10, BASH, GIT, "git status");
+    s.sids = vec!["S-1-5-21-1-2-3-1001".into(), MEDIUM.into()];
+    assert_eq!(e.on_start(&s).verdict, Verdict::Allow);
+    s.pid = 81;
+    s.sids = vec!["S-1-5-21-1-2-3-1001".into(), HIGH.into()];
+    let d = e.on_start(&s);
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    assert!(d.reason.contains("elevated"));
+    // Out of scope is untouched: the human's own elevated programs are not the agent's.
+    let mut own = start(82, 999, r"C:\Windows\explorer.exe", r"C:\Windows\System32\cmd.exe", "cmd");
+    own.sids = vec!["S-1-5-21-1-2-3-1001".into(), HIGH.into()];
+    assert_eq!(e.on_start(&own).verdict, Verdict::OutOfScope);
+}
+
+#[test]
+fn with_separate_accounts_elevation_is_not_checked() {
+    let mut e = engine();
+    let mut s = start(83, 10, BASH, GIT, "git status");
+    s.sids = vec![HIGH.into()];
+    assert_eq!(e.on_start(&s).verdict, Verdict::Allow);
+}
+
+#[test]
+fn a_shared_account_policy_must_not_name_an_approver_as_the_agent() {
+    let p = POLICY.replace("max_window_minutes = 10", "max_window_minutes = 10\nshared_account = true");
+    let bad = p.replace("roots = [\"bash\"]", "roots = [\"bash\"]\nagent_sids = [\"S-1-5-21-1-2-3-1001\"]");
+    assert!(Policy::from_toml(&bad).unwrap_err().contains("both an approver and in agent_sids"));
+    let none = p.replace("approvers = [\"S-1-5-21-1-2-3-1001\"]", "approvers = []");
+    assert!(Policy::from_toml(&none).unwrap_err().contains("needs approvers"));
+    assert!(Policy::from_toml(&p).unwrap().ask.shared_account);
+}
+
 #[test]
 fn the_ask_settings_load() {
     let p = Policy::from_toml(POLICY).unwrap();
@@ -148,7 +202,7 @@ mod queue {
     const AGENT: &str = "S-1-5-21-1-2-3-1002";
 
     fn settings() -> AskSettings {
-        AskSettings { approvers: vec![APPROVER.into()], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None }
+        AskSettings { approvers: vec![APPROVER.into()], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None, shared_account: false }
     }
 
     fn key(cmd: &str) -> AskKey {
@@ -174,6 +228,7 @@ mod queue {
         let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
         let r = q.handle(Request::Poll, &[AGENT.into()], "agent");
         assert!(r.error.is_some());
+        assert!(r.prompts.is_empty(), "a refused client is shown no prompts");
         let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[AGENT.into()], "agent");
         assert!(r.error.is_some());
         assert!(q.take_approved().is_empty());
@@ -240,6 +295,31 @@ mod queue {
         let Offer::Prompted(id) = q.offer(key("a"), vec![], "r".into(), None) else { panic!() };
         let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim");
         assert!(r.error.is_some(), "an expired prompt cannot be approved");
+    }
+
+    #[test]
+    fn with_a_shared_account_only_an_elevated_client_may_read_or_answer() {
+        // Decisions D26: the agent runs as the approver, so the SIDs match; elevation is what tells them apart.
+        let mut q = Queue::new(AskSettings { shared_account: true, ..settings() }, vec![]);
+        let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
+        let r = q.handle_as(Request::Poll, &[APPROVER.into()], "tim", false);
+        assert!(r.error.is_some() && r.prompts.is_empty(), "the same account, not elevated, sees nothing");
+        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim", false);
+        assert!(r.error.is_some());
+        assert!(q.take_approved().is_empty(), "the same account, not elevated, approves nothing");
+        let r = q.handle_as(Request::Poll, &[APPROVER.into()], "tim", true);
+        assert_eq!(r.prompts.len(), 1);
+        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim", true);
+        assert!(r.error.is_none(), "{:?}", r.error);
+        assert_eq!(q.take_approved(), vec![(key("git push --prune"), None)]);
+    }
+
+    #[test]
+    fn with_separate_accounts_elevation_is_not_required() {
+        let mut q = q();
+        let Offer::Prompted(id) = q.offer(key("a"), vec![], "r".into(), None) else { panic!() };
+        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim", false);
+        assert!(r.error.is_none(), "{:?}", r.error);
     }
 
     #[test]

@@ -235,6 +235,11 @@ impl Engine {
             .map(|p| p.id.clone());
 
         let result = match (&program, wrong_signer) {
+            // With a shared account, elevation is what separates the human from the agent (decisions D26): nothing in
+            // scope may run elevated, whatever the map says.
+            _ if self.policy.ask.shared_account && crate::ask::is_elevated(&s.sids) => {
+                Check::Deny("elevated, and the agent shares the approver's account (D26)".into())
+            }
             (None, Some(why)) => Check::Deny(why),
             // Argument rules cannot be checked on part of a command line: a deny token after the cut would be unseen.
             _ if s.truncated => Check::Deny(format!("command line too long to check ({} characters received)", s.command_line.chars().count())),

@@ -64,6 +64,13 @@ pub struct AskSettings {
     /// File the service appends every prompt and answer to.
     #[serde(default)]
     pub audit_log: Option<String>,
+    /// The agent runs under the approver's own account (decisions D26). Approvals are then told apart by elevation,
+    /// not by account: the pipe admits only clients at High integrity or above, the service checks the same on every
+    /// request, and it answers no request unless UAC is on, always notifies and uses the secure desktop (checked at
+    /// start and before each request).
+    /// Identity scope is lost: `agent_sids` must not name an approver.
+    #[serde(default)]
+    pub shared_account: bool,
 }
 
 fn default_prompt_seconds() -> u32 {
@@ -82,6 +89,7 @@ impl Default for AskSettings {
             prompt_seconds: default_prompt_seconds(),
             max_pending: default_max_pending(),
             audit_log: None,
+            shared_account: false,
         }
     }
 }
@@ -294,6 +302,15 @@ impl Policy {
         }
         for o in &self.orphans {
             check(o, "orphans")?;
+        }
+        if self.ask.shared_account {
+            if self.ask.approvers.is_empty() {
+                return Err("[ask] shared_account needs approvers".into());
+            }
+            // An approver's SID in agent_sids would put the human's own programs in scope, and refuse their pipe.
+            if let Some(s) = self.agent_sids.iter().find(|s| self.ask.approvers.iter().any(|a| a.eq_ignore_ascii_case(s))) {
+                return Err(format!("[ask] shared_account: {s} is both an approver and in agent_sids"));
+            }
         }
         Ok(())
     }

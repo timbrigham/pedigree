@@ -321,3 +321,43 @@ kernel trace (ETW) and prints what the policy would decide for each start in an 
   machine and test a policy against it.
 
 What it rules out: presenting watch mode as protection. It shows what pedigree would do; the driver is what does it.
+
+## D26. An optional shared-account mode: the approver is told from the agent by elevation (2026-12-17)
+
+Partly supersedes D2 and D24, only where a policy sets `[ask] shared_account = true`; the dedicated account stays the
+recommended setup. A second account to sign in to, and a second desktop session to approve from, is a real cost for a
+developer on their own machine. With this mode Claude runs under the developer's own account, and the developer
+approves from the same desktop.
+
+Within one account, D24's checks by SID cannot tell the human's tray app from Claude. Windows' line between a process
+that is elevated and one that is not is what is left, so the mode rests on it:
+- **Only an elevated client is served.** The pipe carries a High integrity label, and the service checks the client's
+  integrity again on every request; a refused client is shown no prompts. The tray app must therefore run elevated,
+  for example from a sign-in task set to run with highest privileges; no setup script registers one yet.
+- **Nothing in an agent tree runs elevated.** The engine refuses such a start whatever the map says, and the wrapper
+  refuses to run elevated.
+- **Elevating takes the human.** The service answers no request unless UAC is on (`EnableLUA` 1), administrators
+  are always asked (`ConsentPromptBehaviorAdmin` 2) and the question is on the secure desktop
+  (`PromptOnSecureDesktop` 1), where no program in the session can answer it. It checks at start and before each
+  request. So the account must be an administrator: on a standard account, elevating needs another account's
+  password, which is the second account again.
+- Windows does not let a process that is not elevated drive an elevated program's windows (user interface privilege
+  isolation). That is Windows' claim, not yet tested here.
+- **UAC is not a security boundary,** by Microsoft's own servicing criteria: it is defense in depth, and a bypass of
+  it is not serviced by default. This mode therefore rests on a weaker line than the separate account does, which is
+  one more reason it is not the default.
+
+What it gives up, and the docs must say so wherever the mode is described:
+- **Identity scope.** `agent_sids` cannot name the human. A process the agent starts outside its tree (a scheduled
+  task or WMI: findings F13, F20, F23) runs as the human's own program, unchecked. Only lineage is left.
+- **The account boundary.** Claude can change whatever the developer can without elevating: their files, their
+  startup items, their tasks. It still cannot change the policy, the service or the tray app, as long as only
+  administrators can write them (on the test VM the service's folder was writable by every user until findings F45),
+  and the driver still fails open (D24).
+- **A start the human elevates probably leaves the tree.** The service takes a start's parent to be the process that
+  created it, and as far as we know Windows creates an elevated program from its own service, not from the program
+  that asked; if so, that start is out of scope, as it would be for the human's own programs, and the UAC prompt
+  showing that program's name is the check. Not tested here.
+
+What it rules out: the mode as a default, a shared account with UAC weakened, and approving from a process that is
+not elevated.

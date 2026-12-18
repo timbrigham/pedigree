@@ -1,0 +1,8 @@
+# Shared-account test policy (decisions D26): only the ask pipe is used, through pedigree-svc --ask-test.
+profile = "shared-account-test"
+
+[ask]
+approvers = ["S-1-5-21-3207950906-1600682374-168516707-1001"] # TimAsAdmin on the test VM
+max_window_minutes = 15
+audit_log = 'C:\pedigree\shared-test\ask-audit.log'
+shared_account = true

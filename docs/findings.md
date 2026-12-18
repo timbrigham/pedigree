@@ -666,3 +666,25 @@ minutes" (`docs/media/tray-prompt-window-choice.jpg`, taken just before).
   no effect on the steps; what Claude Code does without these checks is not known. Not changed here: whether to add
   them to that allow list is a policy decision.
 
+
+## F44. Shared-account mode: only an elevated client of the same account reaches the prompts
+
+Live on the test VM, Claude Code not involved: the service's ask pipe alone, run by `pedigree-svc --ask-test` with the
+policy `tools/shared-test/shared.toml` (`shared_account = true`, TimAsAdmin the approver), and probes run as TimAsAdmin
+from scheduled tasks, not elevated or elevated. Script `tools/shared-test/run.ps1`, output `traces/shared1-live.txt`
+(the second run; the first, `traces/shared0-live.txt`, ran before the check before each request was added and gave
+the same results for the steps it had). Decisions D26.
+- **With UAC at Windows' default** (`ConsentPromptBehaviorAdmin` 5), the service refused to serve the pipe and said
+  why: "administrators are not always asked". The elevated probe found no pipe.
+- **With administrators always asked** (2, set for the test and put back to 5 afterwards):
+  - The probe that was not elevated (Medium integrity, `S-1-16-8192`) was refused when it opened the pipe: "Access to
+    the path is denied". The pipe's integrity label stopped it, so the service never saw a request and logged nothing.
+    The service's own second check on each request is tested only in `tests/ask.rs`.
+  - The elevated probe (High, `S-1-16-12288`) was served the waiting prompt.
+  - With the pipe still served, the value was set back to 5 and the elevated probe ran again: its request got no
+    answer ("Pipe is broken"), because the service checks UAC again before each request.
+- **The wrapper** started `cmd` when not elevated (exit 7, `cmd`'s own) and refused when elevated (exit 126, "refusing
+  to start an agent elevated").
+
+Not tested: Claude itself running under the approver's account with the driver enforcing, and whether a program that
+is not elevated can drive the elevated tray app's dialog, which Windows says it cannot.

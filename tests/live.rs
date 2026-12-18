@@ -322,3 +322,19 @@ fn an_approval_window_running_out_live() {
     assert!(at("ASK id=1797558299495") - at("APPROVED id=1797558299494") > 15 * 60);
 }
 
+
+#[test]
+fn a_shared_account_is_served_only_elevated_live() {
+    // Findings F44, decisions D26: the ask pipe alone, with UAC at its default and then always asking.
+    let out = std::fs::read_to_string("traces/shared1-live.txt").unwrap();
+    let (default, always) = out.split_once("== UAC always asks").unwrap();
+    assert!(default.contains("administrators are not always asked") && !default.contains("listening on"));
+    let (always, weakened) = always.split_once("-- elevated, after UAC was set back to 5 while serving:").unwrap();
+    assert!(weakened.contains("S-1-16-12288") && weakened.contains("Pipe is broken") && !weakened.contains("\"prompts\""));
+    let (limited, elevated) = always.split_once("-- elevated:").unwrap();
+    let limited = limited.split_once("-- not elevated:").unwrap().1;
+    assert!(always.contains("listening on"));
+    assert!(limited.contains("S-1-16-8192") && limited.contains("Access to the path is denied") && limited.contains("wrapper exit: 7"));
+    assert!(elevated.contains("S-1-16-12288") && elevated.contains("\"command_line\":\"git push --prune origin\"") && elevated.contains("wrapper exit: 126"));
+    assert!(out.contains("restored: ConsentPromptBehaviorAdmin 5, pedigree-svc Running"));
+}

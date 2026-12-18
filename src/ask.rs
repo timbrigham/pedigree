@@ -40,6 +40,12 @@ pub fn display_safe(text: &str, max: usize) -> String {
     out
 }
 
+/// Whether a token's groups put it at High integrity or above: Windows lists the integrity level among the groups as
+/// `S-1-16-<level>`, and 12288 is High (an elevated administrator), 16384 System.
+pub fn is_elevated(sids: &[String]) -> bool {
+    sids.iter().any(|s| s.strip_prefix("S-1-16-").and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n >= 12288))
+}
+
 /// One start waiting for an answer.
 #[derive(Debug, Clone)]
 struct Prompt {
@@ -191,13 +197,27 @@ impl Queue {
         }
     }
 
-    /// Handle one request from a client carrying `sids` (its token's user and groups), named `who` in the audit log.
+    /// Handle one request from a client carrying `sids` (its token's user and groups), named `who` in the audit log,
+    /// whose token is not elevated. See [`Queue::handle_as`].
     pub fn handle(&mut self, req: Request, sids: &[String], who: &str) -> Response {
+        self.handle_as(req, sids, who, false)
+    }
+
+    /// Handle one request. `elevated` says whether the client's token is at High integrity or above; with
+    /// `shared_account` (decisions D26) only such a client may read or answer, since the agent runs under the same
+    /// account and only elevation tells the human's tray app from the agent.
+    pub fn handle_as(&mut self, req: Request, sids: &[String], who: &str, elevated: bool) -> Response {
         let now = Instant::now();
         self.expire(now);
+        // A refused client is told why and shown no prompts.
+        let refuse = |q: &Self, why: &str| Response { prompts: Vec::new(), error: Some(why.into()), ..q.response(now) };
         if !self.is_approver(sids) {
             self.log(&format!("REFUSED-CLIENT {who}"));
-            return Response { error: Some("not an approver".into()), ..self.response(now) };
+            return refuse(self, "not an approver");
+        }
+        if self.settings.shared_account && !elevated {
+            self.log(&format!("REFUSED-CLIENT {who} (not elevated)"));
+            return refuse(self, "not elevated: with a shared account, only an elevated tray app may answer");
         }
         let error = match req {
             Request::Poll => None,

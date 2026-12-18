@@ -33,7 +33,7 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use pedigree::ask::{Offer, Queue, Request, Response, MAX_REQUEST, PIPE_NAME};
+    use pedigree::ask::{is_elevated, Offer, Queue, Request, Response, MAX_REQUEST, PIPE_NAME};
     use pedigree::{AskKey, Engine, Event, Policy, Start, Verdict};
     use std::sync::{Arc, Mutex};
     use windows_sys::Win32::Foundation::{ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE};
@@ -87,11 +87,46 @@ mod win {
         verdict: u32,
     }
 
+    /// The UAC settings shared-account mode depends on (decisions D26): UAC on, administrators always asked, and the
+    /// question put on the secure desktop, where no program in the user's session can answer it. Returns what is
+    /// missing.
+    fn uac_gaps() -> Vec<&'static str> {
+        use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
+        let key = wide(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System");
+        let read = |name: &str| {
+            let mut v = 0u32;
+            let mut len = 4u32;
+            let r = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), wide(name).as_ptr(), RRF_RT_REG_DWORD, null_mut(), &mut v as *mut u32 as _, &mut len) };
+            (r == 0).then_some(v)
+        };
+        let mut gaps = Vec::new();
+        if read("EnableLUA") != Some(1) {
+            gaps.push("UAC is off (EnableLUA is not 1)");
+        }
+        if read("ConsentPromptBehaviorAdmin") != Some(2) {
+            gaps.push("administrators are not always asked (ConsentPromptBehaviorAdmin is not 2)");
+        }
+        if read("PromptOnSecureDesktop") != Some(1) {
+            gaps.push("the UAC prompt is not on the secure desktop (PromptOnSecureDesktop is not 1)");
+        }
+        gaps
+    }
+
     /// The ask pipe (decisions D24). Only SYSTEM and the policy's approvers may open it, and the agent's SIDs are
     /// refused outright; each request is checked again against the client's own token, read by impersonating it.
+    /// With `shared_account` (D26) the pipe also carries a High integrity label, so a client that is not elevated
+    /// cannot open it, and the service will not create it unless UAC is set as D26 needs, and answers no request while
+    /// it is not.
     /// One instance, created first: if something else already holds the name, the service says so and every ask stays
     /// a refusal.
-    fn serve_ask(queue: Arc<Mutex<Queue>>, approvers: Vec<String>, agent_sids: Vec<String>) {
+    fn serve_ask(queue: Arc<Mutex<Queue>>, approvers: Vec<String>, agent_sids: Vec<String>, shared: bool) {
+        if shared {
+            let gaps = uac_gaps();
+            if !gaps.is_empty() {
+                eprintln!("ask pipe: shared_account needs UAC set as decisions D26 says: {}; asks stay refusals", gaps.join("; "));
+                return;
+            }
+        }
         let mut sddl = String::from("D:P");
         for a in &agent_sids {
             sddl += &format!("(D;;GA;;;{a})");
@@ -99,6 +134,10 @@ mod win {
         sddl += "(A;;GA;;;SY)";
         for a in &approvers {
             sddl += &format!("(A;;GRGW;;;{a})");
+        }
+        if shared {
+            // Mandatory label: below High integrity, no read, write or execute.
+            sddl += "S:(ML;;NWNRNX;;;HI)";
         }
         let mut sd = null_mut();
         if unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(wide(&sddl).as_ptr(), SDDL_REVISION_1, &mut sd, null_mut()) } == 0 {
@@ -129,6 +168,13 @@ mod win {
             let ok = unsafe { ConnectNamedPipe(pipe.0, null_mut()) };
             if ok == 0 && std::io::Error::last_os_error().raw_os_error() != Some(ERROR_PIPE_CONNECTED as i32) {
                 std::thread::sleep(std::time::Duration::from_millis(200));
+                continue;
+            }
+            // UAC can be weakened while the service runs: check again before every request, and serve none until it
+            // is set back.
+            if shared && !uac_gaps().is_empty() {
+                unsafe { DisconnectNamedPipe(pipe.0) };
+                std::thread::sleep(std::time::Duration::from_millis(500));
                 continue;
             }
             let reply = serve_one(pipe.0, &queue);
@@ -169,10 +215,11 @@ mod win {
         }
         let sids = sids_of_token(&Handle(token));
         let who = sids.first().cloned().unwrap_or_else(|| "unknown".into());
+        let elevated = is_elevated(&sids);
         let line = buf.split(|b| *b == b'\n').next().unwrap_or_default();
         let mut q = queue.lock().unwrap_or_else(|e| e.into_inner());
         Some(match serde_json::from_slice::<Request>(line) {
-            Ok(req) => q.handle(req, &sids, &who),
+            Ok(req) => q.handle_as(req, &sids, &who, elevated),
             Err(e) => Response { error: Some(format!("bad request: {e}")), ..Default::default() },
         })
     }
@@ -218,7 +265,7 @@ mod win {
                 }
                 let _ = std::io::stdout().flush();
             });
-            serve_ask(queue, policy.ask.approvers.clone(), policy.agent_sids.clone());
+            serve_ask(queue, policy.ask.approvers.clone(), policy.agent_sids.clone(), policy.ask.shared_account);
             std::process::exit(1);
         }
         let trace_path = args.iter().position(|a| a == "--trace").map(|i| {
@@ -239,8 +286,8 @@ mod win {
         });
         let queue = Arc::new(Mutex::new(Queue::new(policy.ask.clone(), policy.agent_sids.clone())));
         {
-            let (q, approvers, agents) = (queue.clone(), policy.ask.approvers.clone(), policy.agent_sids.clone());
-            std::thread::spawn(move || serve_ask(q, approvers, agents));
+            let (q, approvers, agents, shared) = (queue.clone(), policy.ask.approvers.clone(), policy.agent_sids.clone(), policy.ask.shared_account);
+            std::thread::spawn(move || serve_ask(q, approvers, agents, shared));
         }
         let mut engine = Engine::new(policy);
         let paths = Paths::new();

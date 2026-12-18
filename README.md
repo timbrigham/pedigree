@@ -104,6 +104,15 @@ expired; a dialog whose prompt the service dropped now closes by itself; with th
 fetch was refused with no one asked; and an approval for 15 minutes let the retry inside it through, after which the
 same fetch was asked about again.
 
+**One account instead of two (optional).** By default the agent has its own account and you approve from yours. A
+policy can instead set `shared_account = true` ([decisions D26](docs/decisions.md)): Claude runs as you, not elevated,
+and only an elevated tray app may answer, so answering needs elevation, and UAC asks you for that. UAC is not a
+security boundary by Microsoft's own account, so this is a weaker line than a second account, and the driver still
+fails open. The tray app has to be started elevated, which no setup script does yet. It needs an administrator account
+with UAC set to always ask on the secure desktop, and it gives up the check by account: a program started for Claude
+outside its own tree, through the Task Scheduler or WMI, runs unchecked as one of yours. Tested so far on the ask pipe
+alone ([findings F44](docs/findings.md)), not yet with Claude running this way.
+
 ![The tray prompt for git fetch --upload-pack on the test VM, with the countdown at 83 seconds](docs/media/tray-prompt-fetch.png)
 
 ![The same prompt in a later run, with the countdown at 106 seconds, before "Allow for 15 minutes" was chosen](docs/media/tray-prompt-window-choice.jpg)
