@@ -71,6 +71,10 @@ pub struct AskSettings {
     /// Identity scope is lost: `agent_sids` must not name an approver.
     #[serde(default)]
     pub shared_account: bool,
+    /// Ed25519 public keys, 64 hex digits each, whose signature an answer must carry (decisions D27). Empty means
+    /// answers are not signed, and only the checks on the client's account (and elevation) apply.
+    #[serde(default)]
+    pub signers: Vec<String>,
 }
 
 fn default_prompt_seconds() -> u32 {
@@ -90,6 +94,7 @@ impl Default for AskSettings {
             max_pending: default_max_pending(),
             audit_log: None,
             shared_account: false,
+            signers: Vec::new(),
         }
     }
 }
@@ -302,6 +307,11 @@ impl Policy {
         }
         for o in &self.orphans {
             check(o, "orphans")?;
+        }
+        for k in &self.ask.signers {
+            if k.len() != 64 || !k.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(format!("[ask] signers: {k:?} is not an Ed25519 public key in 64 hex digits"));
+            }
         }
         if self.ask.shared_account {
             if self.ask.approvers.is_empty() {

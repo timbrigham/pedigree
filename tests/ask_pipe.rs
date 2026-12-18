@@ -76,13 +76,13 @@ fn only_an_approver_who_is_not_the_agent_can_open_the_pipe() {
         assert!(r.error.is_none(), "{:?}", r.error);
         assert_eq!(r.prompts.len(), 1);
         assert_eq!(r.prompts[0].command_line, "git push --prune origin");
-        let r = send(&Request::Answer { id: r.prompts[0].id, choice: "window".into(), minutes: 5 }).unwrap();
+        let r = send(&Request::Answer { id: r.prompts[0].id, choice: "window".into(), minutes: 5, signed: None }).unwrap();
         assert!(r.error.is_none(), "{:?}", r.error);
         let mut approved = String::new();
         svc.stdout.read_line(&mut approved).unwrap();
         assert!(approved.contains("approved \"git push --prune origin\""), "{approved}");
         // Longer than the policy allows: refused by the service, whatever the client asks.
-        let r = send(&Request::Answer { id: 999, choice: "window".into(), minutes: 60 }).unwrap();
+        let r = send(&Request::Answer { id: 999, choice: "window".into(), minutes: 60, signed: None }).unwrap();
         assert!(r.error.is_some());
     }
 

@@ -93,6 +93,13 @@ apart, and elevation does instead:
 - The service answers no request unless UAC is on, set to always ask administrators, on the secure desktop. It checks
   at start and again before each request.
 
+With `signers` (D27) an answer also needs an Ed25519 signature by a listed key. What is signed is the prompt as the
+service holds it (id, parent program, image, command line), the choice, the window and an expiry no more than ten
+minutes ahead, so a signature fits one answer to one prompt and nothing else; an answered prompt is gone, and a new
+ask of the same command gets a new id. The account checks still apply first. `pedigree-approve` is the stand-in
+signer: it reads the prompts from the same pipe and signs with a key file that only the approver's account can read.
+A phone, holding the key in its own key store, is meant to take its place.
+
 The tray app shows the command line exactly as the agent wrote it, with control characters and the invisible and
 direction-changing characters escaped, so the agent's text cannot add lines to the dialog or reorder what is read.
 

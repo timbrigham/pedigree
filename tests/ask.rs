@@ -202,7 +202,7 @@ mod queue {
     const AGENT: &str = "S-1-5-21-1-2-3-1002";
 
     fn settings() -> AskSettings {
-        AskSettings { approvers: vec![APPROVER.into()], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None, shared_account: false }
+        AskSettings { approvers: vec![APPROVER.into()], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None, shared_account: false, signers: vec![] }
     }
 
     fn key(cmd: &str) -> AskKey {
@@ -229,7 +229,7 @@ mod queue {
         let r = q.handle(Request::Poll, &[AGENT.into()], "agent");
         assert!(r.error.is_some());
         assert!(r.prompts.is_empty(), "a refused client is shown no prompts");
-        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[AGENT.into()], "agent");
+        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0, signed: None }, &[AGENT.into()], "agent");
         assert!(r.error.is_some());
         assert!(q.take_approved().is_empty());
     }
@@ -243,7 +243,7 @@ mod queue {
         assert_eq!(r.prompts[0].command_line, "git push --prune");
         assert_eq!(r.prompts[0].lineage[0].1, "bash ./deploy.sh");
         assert_eq!(r.max_window_minutes, 10);
-        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim");
+        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0, signed: None }, &[APPROVER.into()], "tim");
         assert!(r.error.is_none(), "{:?}", r.error);
         assert!(r.prompts.is_empty());
         assert_eq!(q.take_approved(), vec![(key("git push --prune"), None)]);
@@ -253,9 +253,9 @@ mod queue {
     fn a_window_longer_than_the_policy_allows_is_refused() {
         let mut q = q();
         let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
-        let r = q.handle(Request::Answer { id, choice: "window".into(), minutes: 60 }, &[APPROVER.into()], "tim");
+        let r = q.handle(Request::Answer { id, choice: "window".into(), minutes: 60, signed: None }, &[APPROVER.into()], "tim");
         assert!(r.error.is_some());
-        let r = q.handle(Request::Answer { id, choice: "window".into(), minutes: 10 }, &[APPROVER.into()], "tim");
+        let r = q.handle(Request::Answer { id, choice: "window".into(), minutes: 10, signed: None }, &[APPROVER.into()], "tim");
         assert!(r.error.is_none());
         assert_eq!(q.take_approved(), vec![(key("git push --prune"), Some(Duration::from_secs(600)))]);
     }
@@ -264,7 +264,7 @@ mod queue {
     fn deny_closes_the_prompt_and_approves_nothing() {
         let mut q = q();
         let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
-        q.handle(Request::Answer { id, choice: "deny".into(), minutes: 0 }, &[APPROVER.into()], "tim");
+        q.handle(Request::Answer { id, choice: "deny".into(), minutes: 0, signed: None }, &[APPROVER.into()], "tim");
         assert!(q.take_approved().is_empty());
         assert!(q.handle(Request::Poll, &[APPROVER.into()], "tim").prompts.is_empty());
     }
@@ -293,7 +293,7 @@ mod queue {
     fn prompts_close_when_their_time_is_up() {
         let mut q = Queue::new(AskSettings { prompt_seconds: 0, ..settings() }, vec![AGENT.into()]);
         let Offer::Prompted(id) = q.offer(key("a"), vec![], "r".into(), None) else { panic!() };
-        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim");
+        let r = q.handle(Request::Answer { id, choice: "once".into(), minutes: 0, signed: None }, &[APPROVER.into()], "tim");
         assert!(r.error.is_some(), "an expired prompt cannot be approved");
     }
 
@@ -304,12 +304,12 @@ mod queue {
         let Offer::Prompted(id) = q.offer(key("git push --prune"), vec![], "r".into(), None) else { panic!() };
         let r = q.handle_as(Request::Poll, &[APPROVER.into()], "tim", false);
         assert!(r.error.is_some() && r.prompts.is_empty(), "the same account, not elevated, sees nothing");
-        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim", false);
+        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0, signed: None }, &[APPROVER.into()], "tim", false);
         assert!(r.error.is_some());
         assert!(q.take_approved().is_empty(), "the same account, not elevated, approves nothing");
         let r = q.handle_as(Request::Poll, &[APPROVER.into()], "tim", true);
         assert_eq!(r.prompts.len(), 1);
-        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim", true);
+        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0, signed: None }, &[APPROVER.into()], "tim", true);
         assert!(r.error.is_none(), "{:?}", r.error);
         assert_eq!(q.take_approved(), vec![(key("git push --prune"), None)]);
     }
@@ -318,8 +318,140 @@ mod queue {
     fn with_separate_accounts_elevation_is_not_required() {
         let mut q = q();
         let Offer::Prompted(id) = q.offer(key("a"), vec![], "r".into(), None) else { panic!() };
-        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0 }, &[APPROVER.into()], "tim", false);
+        let r = q.handle_as(Request::Answer { id, choice: "once".into(), minutes: 0, signed: None }, &[APPROVER.into()], "tim", false);
         assert!(r.error.is_none(), "{:?}", r.error);
+    }
+
+    mod signed {
+        //! Decisions D27: with `signers`, an answer counts only if a listed key signed it, over this prompt and this
+        //! answer, and the signature has not run out.
+        use super::*;
+        use pedigree::ask::{answer_message, sign_answer, MAX_SIGNED_SECONDS};
+
+        const SECRET: [u8; 32] = [7; 32];
+        const OTHER: [u8; 32] = [9; 32];
+
+        fn now() -> u64 {
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()
+        }
+
+        fn public(secret: &[u8; 32]) -> String {
+            sign_answer(secret, b"", 0).key
+        }
+
+        fn queue() -> (Queue, u64) {
+            let mut q = Queue::new(AskSettings { signers: vec![public(&SECRET)], ..settings() }, vec![AGENT.into()]);
+            let Offer::Prompted(id) = q.offer(key("git push --prune origin"), vec![], "r".into(), None) else { panic!() };
+            (q, id)
+        }
+
+        fn answer(id: u64, choice: &str, minutes: u32, signed: Option<pedigree::ask::Signed>) -> Request {
+            Request::Answer { id, choice: choice.into(), minutes, signed }
+        }
+
+        fn sign(secret: &[u8; 32], id: u64, cmd: &str, choice: &str, minutes: u32, expires: u64) -> pedigree::ask::Signed {
+            sign_answer(secret, &answer_message(id, "bash", r"c:\git.exe", cmd, choice, minutes, expires), expires)
+        }
+
+        #[test]
+        fn a_correctly_signed_answer_is_accepted() {
+            let (mut q, id) = queue();
+            let s = sign(&SECRET, id, "git push --prune origin", "once", 0, now() + 60);
+            let r = q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim");
+            assert!(r.error.is_none(), "{:?}", r.error);
+            assert_eq!(q.take_approved(), vec![(key("git push --prune origin"), None)]);
+        }
+
+        #[test]
+        fn an_unsigned_answer_is_refused_even_from_an_approver() {
+            let (mut q, id) = queue();
+            let r = q.handle(answer(id, "once", 0, None), &[APPROVER.into()], "tim");
+            assert!(r.error.unwrap().contains("requires a signed answer"));
+            assert!(q.take_approved().is_empty());
+            assert_eq!(q.handle(Request::Poll, &[APPROVER.into()], "tim").prompts.len(), 1, "the prompt stays open");
+        }
+
+        #[test]
+        fn a_key_the_policy_does_not_list_is_refused() {
+            let (mut q, id) = queue();
+            let s = sign(&OTHER, id, "git push --prune origin", "once", 0, now() + 60);
+            let r = q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim");
+            assert!(r.error.unwrap().contains("does not list"));
+            assert!(q.take_approved().is_empty());
+        }
+
+        #[test]
+        fn a_listed_key_with_a_forged_signature_is_refused() {
+            let (mut q, id) = queue();
+            let mut s = sign(&OTHER, id, "git push --prune origin", "once", 0, now() + 60);
+            s.key = public(&SECRET);
+            let r = q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim");
+            assert!(r.error.unwrap().contains("does not match"));
+            assert!(q.take_approved().is_empty());
+        }
+
+        #[test]
+        fn a_signature_cannot_be_moved_to_another_answer_command_or_prompt() {
+            let (mut q, id) = queue();
+            // Signed "deny", sent as "once".
+            let s = sign(&SECRET, id, "git push --prune origin", "deny", 0, now() + 60);
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim").error.is_some());
+            // Signed for 5 minutes, sent as 10.
+            let s = sign(&SECRET, id, "git push --prune origin", "window", 5, now() + 60);
+            assert!(q.handle(answer(id, "window", 10, Some(s)), &[APPROVER.into()], "tim").error.is_some());
+            // Signed for another command line.
+            let s = sign(&SECRET, id, "git push origin", "once", 0, now() + 60);
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim").error.is_some());
+            // Signed for another prompt id.
+            let s = sign(&SECRET, id + 1, "git push --prune origin", "once", 0, now() + 60);
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim").error.is_some());
+            // The expiry it was signed with, changed after signing.
+            let mut s = sign(&SECRET, id, "git push --prune origin", "once", 0, now() + 60);
+            s.expires += 1;
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim").error.is_some());
+            assert!(q.take_approved().is_empty());
+        }
+
+        #[test]
+        fn an_expired_or_too_long_signature_is_refused() {
+            let (mut q, id) = queue();
+            let s = sign(&SECRET, id, "git push --prune origin", "once", 0, now() - 1);
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim").error.unwrap().contains("expired"));
+            let s = sign(&SECRET, id, "git push --prune origin", "once", 0, now() + MAX_SIGNED_SECONDS + 60);
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim").error.unwrap().contains("runs more than"));
+            assert!(q.take_approved().is_empty());
+        }
+
+        #[test]
+        fn a_signed_answer_cannot_be_replayed() {
+            let (mut q, id) = queue();
+            let s = sign(&SECRET, id, "git push --prune origin", "once", 0, now() + 60);
+            assert!(q.handle(answer(id, "once", 0, Some(s.clone())), &[APPROVER.into()], "tim").error.is_none());
+            assert_eq!(q.take_approved().len(), 1);
+            let r = q.handle(answer(id, "once", 0, Some(s)), &[APPROVER.into()], "tim");
+            assert!(r.error.unwrap().contains("no open prompt"));
+            assert!(q.take_approved().is_empty());
+            // The same command asked again gets a new id, which the old signature does not cover.
+            let Offer::Prompted(again) = q.offer(key("git push --prune origin"), vec![], "r".into(), None) else { panic!() };
+            assert_ne!(again, id);
+        }
+
+        #[test]
+        fn a_signed_answer_still_needs_an_approver_account() {
+            // Signing adds to the account checks; it does not replace them.
+            let (mut q, id) = queue();
+            let s = sign(&SECRET, id, "git push --prune origin", "once", 0, now() + 60);
+            assert!(q.handle(answer(id, "once", 0, Some(s)), &[AGENT.into()], "agent").error.is_some());
+            assert!(q.take_approved().is_empty());
+        }
+
+        #[test]
+        fn a_poll_shows_what_a_signer_needs() {
+            let (mut q, id) = queue();
+            let r = q.handle(Request::Poll, &[APPROVER.into()], "tim");
+            let p = &r.prompts[0];
+            assert_eq!((p.id, p.parent.as_str(), p.image.as_str()), (id, "bash", r"c:\git.exe"));
+        }
     }
 
     #[test]

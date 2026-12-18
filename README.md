@@ -113,6 +113,14 @@ with UAC set to always ask on the secure desktop, and it gives up the check by a
 outside its own tree, through the Task Scheduler or WMI, runs unchecked as one of yours. Tested so far on the ask pipe
 alone ([findings F44](docs/findings.md)), not yet with Claude running this way.
 
+**Signed approvals (optional), the groundwork for approving from a phone.** A policy can list public keys under
+`signers` ([decisions D27](docs/decisions.md)); then an answer counts only if one of those keys signed it, over that
+exact prompt and answer, with a signature that runs out within ten minutes. For now the signer is a stand-in,
+`pedigree-approve`, whose key is a file only the approver's account can read, so it relies on the separate account as
+before. Live on the VM, answers not signed with the listed key were refused even from the approver's own account,
+the agent's account could read neither the key nor the prompts, and answers signed with the listed key were accepted
+([findings F46](docs/findings.md)). The phone itself is not built.
+
 ![The tray prompt for git fetch --upload-pack on the test VM, with the countdown at 83 seconds](docs/media/tray-prompt-fetch.png)
 
 ![The same prompt in a later run, with the countdown at 106 seconds, before "Allow for 15 minutes" was chosen](docs/media/tray-prompt-window-choice.jpg)

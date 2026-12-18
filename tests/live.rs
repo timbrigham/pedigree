@@ -338,3 +338,23 @@ fn a_shared_account_is_served_only_elevated_live() {
     assert!(elevated.contains("S-1-16-12288") && elevated.contains("\"command_line\":\"git push --prune origin\"") && elevated.contains("wrapper exit: 126"));
     assert!(out.contains("restored: ConsentPromptBehaviorAdmin 5, pedigree-svc Running"));
 }
+
+#[test]
+fn only_a_listed_key_answers_live() {
+    // Findings F46, decisions D27: the ask pipe alone, with [ask] signers.
+    let out = std::fs::read_to_string("traces/signed1-live.txt").unwrap();
+    let audit = out.split_once("== audit log").unwrap().1;
+    let refused: Vec<&str> = audit.lines().filter(|l| l.contains("REFUSED-ANSWER")).collect();
+    assert_eq!(refused.len(), 2);
+    assert!(refused[0].contains("requires a signed answer") && refused[1].contains("does not list"));
+    let agent = out.split_once("== 3. the agent's account").unwrap().1.split_once("== 4.").unwrap().0;
+    assert!(agent.contains("windev2407eval\\agent") && agent.contains("read key: UnauthorizedAccessException"));
+    assert!(agent.contains("cannot reach the service") && agent.contains("Access is denied"));
+    let key = out.split_once("== signer key ").unwrap().1.lines().next().unwrap().trim();
+    let fp = format!("key={}", &key[..16]);
+    assert!(audit.contains(&format!("APPROVED id=1797564656955 by S-1-5-21-3207950906-1600682374-168516707-1001 {fp} for once")));
+    assert!(audit.contains(&format!("DENIED id=1797564656956 by S-1-5-21-3207950906-1600682374-168516707-1001 {fp}")));
+    assert!(audit.contains(&format!("APPROVED id=1797564656957 by S-1-5-21-3207950906-1600682374-168516707-1001 {fp} for 15 minutes")));
+    assert_eq!(audit.matches("APPROVED").count() + audit.matches("DENIED").count(), 3, "nothing else was answered");
+    assert!(out.contains("key files left: False"));
+}

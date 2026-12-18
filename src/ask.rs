@@ -61,6 +61,9 @@ struct Prompt {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PromptView {
     pub id: u64,
+    /// The parent program id the approval would cover; part of what a signed answer signs.
+    #[serde(default)]
+    pub parent: String,
     /// The program that would start, and its command line exactly as the agent wrote it.
     pub image: String,
     pub command_line: String,
@@ -79,8 +82,78 @@ pub struct PromptView {
 pub enum Request {
     /// List the open prompts.
     Poll,
-    /// Answer one. `choice` is "once", "window" or "deny"; `minutes` only for "window".
-    Answer { id: u64, choice: String, #[serde(default)] minutes: u32 },
+    /// Answer one. `choice` is "once", "window" or "deny"; `minutes` only for "window". `signed` is required when the
+    /// policy names `signers` (decisions D27).
+    Answer {
+        id: u64,
+        choice: String,
+        #[serde(default)]
+        minutes: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        signed: Option<Signed>,
+    },
+}
+
+/// The approver's signature on one answer (decisions D27).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Signed {
+    /// Unix time in seconds after which the service refuses this answer.
+    pub expires: u64,
+    /// The signer's Ed25519 public key, 64 hex digits; must be one of the policy's `signers`.
+    pub key: String,
+    /// Ed25519 signature over [`answer_message`], 128 hex digits.
+    pub signature: String,
+}
+
+/// Longest an answer's signature may be valid for, in seconds, so a signed answer cannot be kept for later.
+pub const MAX_SIGNED_SECONDS: u64 = 600;
+
+/// The exact bytes an approver signs: what would start (parent program, image, command line, as the service holds
+/// them), which prompt, the answer, and when the signature ends. Encoded as a JSON array, so no field can run into
+/// another. A signature over one prompt or one answer is no use for any other.
+#[allow(clippy::too_many_arguments)]
+pub fn answer_message(id: u64, parent: &str, image: &str, command_line: &str, choice: &str, minutes: u32, expires: u64) -> Vec<u8> {
+    serde_json::to_vec(&("pedigree-answer-v1", id, parent, image, command_line, choice, minutes, expires)).unwrap_or_default()
+}
+
+pub fn to_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub fn from_hex(s: &str) -> Option<Vec<u8>> {
+    if s.len() % 2 != 0 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+}
+
+/// Check one signed answer against the policy's signers and the clock. `now` is Unix time in seconds.
+pub fn check_signed(signers: &[String], msg: &[u8], s: &Signed, now: u64) -> Result<(), String> {
+    use ed25519_dalek::{Signature, VerifyingKey};
+    if !signers.iter().any(|k| k.eq_ignore_ascii_case(&s.key)) {
+        return Err("the answer is signed by a key the policy does not list".into());
+    }
+    if s.expires < now {
+        return Err("the answer's signature has expired".into());
+    }
+    if s.expires > now + MAX_SIGNED_SECONDS {
+        return Err(format!("the answer's signature runs more than {MAX_SIGNED_SECONDS} seconds"));
+    }
+    let key: [u8; 32] = from_hex(&s.key).and_then(|k| k.try_into().ok()).ok_or("the key is not 32 bytes of hex")?;
+    let sig: [u8; 64] = from_hex(&s.signature).and_then(|k| k.try_into().ok()).ok_or("the signature is not 64 bytes of hex")?;
+    let key = VerifyingKey::from_bytes(&key).map_err(|_| "the key is not a valid Ed25519 key")?;
+    key.verify_strict(msg, &Signature::from_bytes(&sig)).map_err(|_| "the signature does not match this prompt and answer".to_string())
+}
+
+/// Sign an answer with a 32-byte Ed25519 secret key (the stand-in approver, and tests).
+pub fn sign_answer(secret: &[u8; 32], msg: &[u8], expires: u64) -> Signed {
+    use ed25519_dalek::{Signer, SigningKey};
+    let k = SigningKey::from_bytes(secret);
+    Signed { expires, key: to_hex(k.verifying_key().as_bytes()), signature: to_hex(&k.sign(msg).to_bytes()) }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 /// The service's reply, one JSON object per line.
@@ -183,6 +256,7 @@ impl Queue {
                 .iter()
                 .map(|p| PromptView {
                     id: p.id,
+                    parent: p.key.parent.clone(),
                     image: p.key.image.clone(),
                     command_line: p.key.command_line.clone(),
                     signer: p.signer.clone(),
@@ -221,9 +295,31 @@ impl Queue {
         }
         let error = match req {
             Request::Poll => None,
-            Request::Answer { id, choice, minutes } => match self.prompts.iter().position(|p| p.id == id) {
+            Request::Answer { id, choice, minutes, signed } => match self.prompts.iter().position(|p| p.id == id) {
                 None => Some(format!("no open prompt {id}")),
                 Some(i) => {
+                    // With signers (D27), the answer must be signed over this prompt as the service holds it, so
+                    // a client that can reach the pipe but holds no key cannot answer, and a signature cannot be
+                    // moved to another prompt or another answer.
+                    let unsigned = if self.settings.signers.is_empty() {
+                        None
+                    } else {
+                        let k = &self.prompts[i].key;
+                        let msg = answer_message(id, &k.parent, &k.image, &k.command_line, &choice, minutes, signed.as_ref().map_or(0, |s| s.expires));
+                        match signed.as_ref() {
+                            None => Some("the policy requires a signed answer".to_string()),
+                            Some(s) => check_signed(&self.settings.signers, &msg, s, unix_now()).err(),
+                        }
+                    };
+                    if let Some(why) = unsigned {
+                        self.log(&format!("REFUSED-ANSWER id={id} by {who}: {why}"));
+                        return Response { error: Some(why), ..self.response(now) };
+                    }
+                    let by = match &signed {
+                        Some(s) => format!("{who} key={}", &s.key[..16.min(s.key.len())]),
+                        None => who.to_string(),
+                    };
+                    let who = by.as_str();
                     let window = match choice.as_str() {
                         "once" => Ok(Some(None)),
                         "deny" => Ok(None),

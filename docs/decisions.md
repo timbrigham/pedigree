@@ -361,3 +361,37 @@ What it gives up, and the docs must say so wherever the mode is described:
 
 What it rules out: the mode as a default, a shared account with UAC weakened, and approving from a process that is
 not elevated.
+
+## D27. Signed approvals: an answer counts only if a listed key signed it (2026-12-17)
+
+The goal is approving from a phone. Every check so far asks which process is talking to the pipe: which account
+(D24), then whether it is elevated (D26). A phone is not a process on the machine, and on a shared account the
+process check is weak (D26). A key is a different kind of check: an answer is accepted only if it carries a signature
+by a key the policy lists, and whatever cannot read the key cannot make one.
+
+- **What is signed.** An Ed25519 signature over the prompt as the service holds it (its id, the parent program, the
+  image, the command line), the choice, the window in minutes, and an expiry, encoded as one JSON array. A signature
+  therefore fits one answer to one prompt. It cannot be moved to another command, another prompt or another answer,
+  and it cannot be kept: the expiry may be at most 600 seconds ahead, an answered prompt is removed, and the same
+  command asked again gets a new id (ids count up by one from the service's start time in milliseconds, F40, so a
+  restarted service does not reuse an earlier id as long as the clock has not gone back and it handed out fewer ids
+  than milliseconds passed).
+- **It adds to the account checks; it does not replace them.** The pipe's access rules and the checks on each
+  request still apply first. A later version, with a phone answering through a relay, may decide otherwise; that is
+  a new decision.
+- **Set centrally.** The keys are listed in `[ask] signers` in the policy file, which only administrators should be
+  able to write (on the test VM that held only after findings F45). Removing a key from the list revokes it once the
+  service restarts; the service reads the policy only when it starts.
+- **The stand-in for the phone** is `pedigree-approve`, a command-line program. It makes a key, lists the open prompts
+  and sends signed answers through the same pipe. Its key is a file only the approver's account can read. That is
+  the same premise as the separate account (D2): it holds only while the agent runs as another account. On a shared
+  account the agent can read whatever the approver's account can read without elevating, so a key file there would
+  need to be readable only when elevated, which puts it back on D26's line (not tried), or the key must live off the
+  machine, which is what the phone is for.
+- **The tray app does not sign.** With `signers` set, its answers are refused and the stand-in must answer.
+
+Not built yet: the phone, a relay to carry prompts and answers to it, and any way to list or rotate keys other than
+editing the policy.
+
+What it rules out: unsigned answers wherever `signers` is set, a signature that covers more than one answer, and a
+key file the agent's account can read.

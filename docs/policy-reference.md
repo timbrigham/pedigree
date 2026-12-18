@@ -80,6 +80,7 @@ write, and the service enforces it; the tray app that shows the prompt cannot ch
 | `prompt_seconds` | integer | `120` | How long the tray prompt stays on screen and can be answered. When it lapses, the prompt closes and the start stays refused |
 | `max_pending` | integer | `3` | Most prompts waiting at once. Beyond this a new ask is refused without a prompt |
 | `audit_log` | path | none | File the service appends every prompt and answer to |
+| `signers` | list of Ed25519 public keys, 64 hex digits | `[]` | Keys whose signature every answer must carry (D27), over that prompt's id, parent, image and command line, the answer and an expiry at most 600 seconds ahead. Adds to the account checks above; does not replace them. Empty means answers are not signed. The tray app does not sign; `pedigree-approve` is the stand-in signer |
 | `shared_account` | bool | `false` | The agent runs under the approver's own account (D26). Only an elevated tray app may answer, nothing in an agent tree may run elevated, and the service answers no request unless UAC is on, always asks administrators and uses the secure desktop (checked at start and before each request). The tray app must then run elevated. Needs `approvers`, none of them in `agent_sids`. Gives up identity scope: see D26 for what that leaves uncaught |
 
 ## Paths

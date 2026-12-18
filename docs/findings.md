@@ -727,3 +727,25 @@ agent's account is an authenticated user, so it could have replaced any of them.
 
   Checked after the step: all 174 items under `C:\pedigree` are owned by Administrators, none grants Users,
   Authenticated Users or Everyone a right to write, and the service task is still running.
+
+## F46. Signed approvals: only an answer signed by the listed key was accepted
+
+Live on the test VM, Claude Code not involved: the service's ask pipe alone, run as SYSTEM by `pedigree-svc --ask-test`
+with three prompts offered, a policy whose `[ask] signers` lists one key, and TimAsAdmin as the approver account.
+Script `tools/signed-test/run.ps1`, output `traces/signed1-live.txt`. Decisions D27.
+
+- **The key** was made by `pedigree-approve keygen` in TimAsAdmin's profile. The script removes the file's inherited
+  permissions and grants TimAsAdmin full control; the trace shows that entry (only the first line of `icacls` output
+  was kept). A second key, not in the policy, was made in `C:\pedigree\signed-test`.
+- **Answers not signed with the listed key were refused, from the approver's own account:** one with no signature
+  ("the policy requires a signed answer"), and one signed with the unlisted key ("signed by a key the policy does not
+  list"). Both were logged as `REFUSED-ANSWER`, and that prompt stayed open.
+- **The agent's account**, from a scheduled task, could not read the key file (access denied) and could not open the
+  pipe (access denied, by the pipe's account rules of D24, before any signature mattered).
+- **The stand-in, with the listed key,** answered all three prompts: allow once, deny, and allow for 15 minutes. The
+  service accepted each, logged it with the key's first 16 hex digits, and passed the two approvals on.
+- **Answering the first prompt again** failed in the stand-in itself ("no open prompt"), since it reads the prompt
+  before signing. That the service refuses a replayed signed answer is tested only in `tests/ask.rs`.
+- The test keys were deleted afterwards, and `pedigree-svc` was restarted.
+
+Not tested: a Claude run with the driver enforcing and `signers` set, and anything with a phone.

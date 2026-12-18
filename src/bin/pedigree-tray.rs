@@ -168,9 +168,11 @@ mod win {
             return;
         }
         let req = match answer {
-            ONCE => Some(Request::Answer { id: p.id, choice: "once".into(), minutes: 0 }),
-            WINDOW => Some(Request::Answer { id: p.id, choice: "window".into(), minutes: r.max_window_minutes }),
-            DENY => Some(Request::Answer { id: p.id, choice: "deny".into(), minutes: 0 }),
+            // Unsigned: where the policy names signers (D27), the tray app cannot answer, and the stand-in approver
+            // (pedigree-approve) or a phone must.
+            ONCE => Some(Request::Answer { id: p.id, choice: "once".into(), minutes: 0, signed: None }),
+            WINDOW => Some(Request::Answer { id: p.id, choice: "window".into(), minutes: r.max_window_minutes, signed: None }),
+            DENY => Some(Request::Answer { id: p.id, choice: "deny".into(), minutes: 0, signed: None }),
             _ => None, // closed or lapsed: no answer, and the prompt expires refused
         };
         if let Some(req) = req {

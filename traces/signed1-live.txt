@@ -1,0 +1,56 @@
+== signer key c58abfc0c91a41edc757d17b297c0b5dec057e4991ea95fa4953162d8b88db3f
+key file: C:\Users\TimAsAdmin\pedigree-approver.key WINDEV2407EVAL\TimAsAdmin:(F)
+prompts: 1797564656955 1797564656956 1797564656957
+== 1. an approver's account, no key: unsigned answer
+reply error: the policy requires a signed answer
+== 2. an approver's account, a key the policy does not list
+pedigree-approve: refused: the answer is signed by a key the policy does not list
+At line:54 char:5
++     & $approve answer $other $ids[0] once 2>&1
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pedigree-approv...y does not list:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+== 3. the agent's account
+whoami: windev2407eval\agent
+read key: UnauthorizedAccessException: Access is denied
+list: pedigree-approve: cannot reach the service at \\.\pipe\pedigree-ask: Access is denied. (os error 5)
+== 4. the stand-in approver, with the listed key
+1797564656955  116s left  bash -> c:\program files\git\cmd\git.exe
+    git push --prune origin
+    ask test
+1797564656956  116s left  bash -> c:\program files\git\cmd\git.exe
+    git push --tags --prune origin
+    ask test
+1797564656957  116s left  bash -> c:\program files\git\cmd\git.exe
+    git push --prune upstream
+    ask test
+answered 1797564656955: once
+answered 1797564656956: deny
+answered 1797564656957: window 15 minutes
+== 5. the same prompt answered again
+pedigree-approve: no open prompt 1797564656955
+At line:70 char:5
++     & $approve answer $key $ids[0] once 2>&1
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pedigree-approv...t 1797564656955:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+== service output
+offered "git push --prune origin": Prompted(1797564656955)
+offered "git push --tags --prune origin": Prompted(1797564656956)
+offered "git push --prune upstream": Prompted(1797564656957)
+ask pipe: listening on \\.\pipe\pedigree-ask
+approved "git push --prune origin" for None
+approved "git push --prune upstream" for Some(900s)
+^C
+== audit log
+1797564656 ASK id=1797564656955 parent=bash image="c:\\program files\\git\\cmd\\git.exe" "git push --prune origin" (ask test)
+1797564656 ASK id=1797564656956 parent=bash image="c:\\program files\\git\\cmd\\git.exe" "git push --tags --prune origin" (ask test)
+1797564656 ASK id=1797564656957 parent=bash image="c:\\program files\\git\\cmd\\git.exe" "git push --prune upstream" (ask test)
+1797564659 REFUSED-ANSWER id=1797564656955 by S-1-5-21-3207950906-1600682374-168516707-1001: the policy requires a signed answer
+1797564660 REFUSED-ANSWER id=1797564656955 by S-1-5-21-3207950906-1600682374-168516707-1001: the answer is signed by a key the policy does not list
+1797564661 APPROVED id=1797564656955 by S-1-5-21-3207950906-1600682374-168516707-1001 key=c58abfc0c91a41ed for once "git push --prune origin"
+1797564661 DENIED id=1797564656956 by S-1-5-21-3207950906-1600682374-168516707-1001 key=c58abfc0c91a41ed "git push --tags --prune origin"
+1797564661 APPROVED id=1797564656957 by S-1-5-21-3207950906-1600682374-168516707-1001 key=c58abfc0c91a41ed for 15 minutes "git push --prune upstream"
+== restored: pedigree-svc Running, key files left: False

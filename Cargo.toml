@@ -9,6 +9,9 @@ license = "MIT"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
+# Signed approvals (decisions D27): Ed25519 signatures, and the OS's random source for new keys.
+ed25519-dalek = "2"
+getrandom = "0.2"
 
 # The policy service's calls into Windows (the driver's communication port, process tokens, Authenticode, the ask
 # pipe) and the tray app's (notification icon, task dialog).
