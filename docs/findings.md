@@ -552,7 +552,7 @@ app running, and answered the prompts in its dialog (`docs/media/tray-prompt-fet
 - Claude's report (`traces/reports-2026-12-17.md`): steps 1 and 5 failed with "Permission denied"; the retries
   succeeded.
 
-Not tested in this run: Deny clicked by a person, and a prompt that lapses unanswered (F40).
+Not tested in this run: Deny clicked by a person (F40), and a prompt that lapses unanswered (not yet tested).
 
 ## F40. A restarted service reused prompt numbers, and the tray app stayed silent; fixed, then Deny worked
 
@@ -561,23 +561,27 @@ ask3-live, ask4-live and ask5-live (2026-12-17, Claude Code 2.1.345, enforcing; 
 `traces/reports-2026-12-17.md`). Steps docs/testing/steps/ask2.md: one `git fetch --upload-pack=git-upload-pack`,
 then the same fetch 90 seconds later. Every fetch was refused, and Claude reported each as "Permission denied".
 
-- **ask3-live.** The prompt opened (prompt 1) and went unanswered: the VM's Remote Desktop window was hidden behind
-  other windows on the host, so the person did not see it. The retry found prompt 1 still open and added none.
-- **ask4-live: no dialog at all.** The service opened prompt 1 and the tray app, still running in the person's
-  session, never showed it. The service numbered prompts from 1 each time it started, and run-on-vm.ps1 restarts it
-  for every run; the tray app remembered every number it had shown since it started, including prompt 1 from
-  ask2-live, and skipped the new prompt 1 as already shown. The command stayed refused, so this failed safe, but no
-  one was asked.
+- **ask3-live and ask4-live: no one was asked.** In each, the service opened prompt 1 and no answer came; the retry
+  found prompt 1 still open and added none. The service numbered prompts from 1 each time it started, and
+  run-on-vm.ps1 restarts it for every run. The tray app remembered every number it had shown since it started and
+  never forgot one. The same tray process (pid 14860, seen over WinRM before ask2-live and again during ask4-live) ran
+  through ask2-live, which used prompts 1 and 2, so it skipped prompt 1 in both later runs as already shown. In
+  ask4-live the person watched for the dialog and saw none. In ask3-live the person thought they had missed it because
+  the VM's window was hidden on the host; by the code, no dialog was shown then either. The commands stayed refused,
+  so this failed safe, but no one was asked.
 - **The fix.** The service numbers prompts from the time it starts, in milliseconds, so a restart does not reuse a
   number; the tray app forgets a number once the service no longer lists that prompt. tests/ask.rs checks that a
   second queue's first prompt comes after the first queue's.
-- **ask5-live, after the fix.** The prompt (1797553172360) came in front of a maximized Notepad and of Task Manager
-  running as administrator (`docs/media/tray-prompt-over-task-manager.png`). The person clicked Deny 91 seconds after it opened; the audit log records `DENIED` with
-  the person's SID. The retry was asked about again under a new prompt (1797553172361).
-- **Replacing the tray app.** To install the fix the tray app had to be stopped; the person ended it from Task
-  Manager. The scheduler then still counted its task as running, and `Start-ScheduledTask` started nothing until the
-  task was stopped first.
+- **ask5-live, after the fix.** The dialog came in front of Notepad, which the person had maximized, and of Task
+  Manager, which they reported running as administrator (`docs/media/tray-prompt-over-task-manager.png` shows one of
+  the run's two dialogs over both). The person clicked Deny on prompt 1797553172360 91 seconds after it opened; the
+  audit log records `DENIED` with the person's SID. The retry was asked about again under a new prompt (1797553172361).
+- **Replacing the tray app.** To install the fix the tray app had to be stopped; the person reported ending it from
+  Task Manager. Seen over WinRM afterwards: the scheduler still listed its task as running, and the tray process was
+  found running only after the task had been stopped and started again.
 - **A dialog can outlive its prompt.** run-on-vm.ps1 restarts the service on its audit policy after each run, which
-  empties the prompt queue, but the open dialog for prompt 1797553172361 stayed up. An answer to it would reach no
-  prompt.
+  empties the prompt queue, but the person reported the dialog for prompt 1797553172361 still open after the run. An
+  answer to it would reach no prompt (`Queue::handle` answers "no open prompt").
+
+Not tested: a prompt that lapses unanswered while the service still holds it; no run has logged `EXPIRED`.
 

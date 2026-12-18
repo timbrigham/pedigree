@@ -94,8 +94,8 @@ deletes remote branches, or `fetch --upload-pack=<program>`. Live on the VM with
 refused and prompted, an approved push ran once on retry, and a denied fetch stayed refused; the agent's account was
 refused the pipe ([findings F37](docs/findings.md)). In that run a script answered the prompts. In a second run a
 person answered in the tray app: an approval for 15 minutes let both retries of the push through with no new prompt
-([findings F39](docs/findings.md)). In a third, a person clicked Deny in a dialog that had come in front of an
-administrator's Task Manager, and the retry was asked about again; that run followed a fix for a bug in which a
+([findings F39](docs/findings.md)). In a later run a person clicked Deny in a dialog that had come in front of
+Notepad and Task Manager, and the retry was asked about again; that run followed a fix for a bug in which a
 restarted service reused prompt numbers and the tray app stayed silent ([findings F40](docs/findings.md)).
 
 ![The tray prompt for git fetch --upload-pack on the test VM, with the countdown at 83 seconds](docs/media/tray-prompt-fetch.png)

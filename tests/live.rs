@@ -230,9 +230,9 @@ fn asking_a_human_through_the_tray_live() {
 #[test]
 fn a_person_denying_in_the_tray_live() {
     // ask3-live, ask4-live and ask5-live: steps docs/testing/steps/ask2.md, one fetch with --upload-pack, then the same
-    // fetch 90 seconds later. Nothing was approved, so live and replay agree with no adjustment. In ask3-live the
-    // prompt was missed (the VM's window was hidden on the host); in ask4-live no prompt appeared at all, because the
-    // tray app took the restarted service's prompt 1 for one it had already shown (findings F40); in ask5-live, after
+    // fetch 90 seconds later. Nothing was approved, so live and replay agree with no adjustment. In ask3-live and
+    // ask4-live no one was asked: the tray app, running since before ask2-live, took each restarted service's prompt 1
+    // for one it had already shown (findings F40); in ask5-live, after
     // the fix, a person clicked Deny and the retry was asked about again under a new prompt. ask4-live's other two
     // refusals are the agent's desktop session (F12).
     assert_eq!(agree("ask3-live", &[]), 2);
