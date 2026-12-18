@@ -566,13 +566,13 @@ then the same fetch 90 seconds later. Every fetch was refused, and Claude report
   run-on-vm.ps1 restarts it for every run. The tray app remembered every number it had shown since it started and
   never forgot one. The same tray process (pid 14860, seen over WinRM before ask2-live and again during ask4-live) ran
   through ask2-live, which used prompts 1 and 2, so it skipped prompt 1 in both later runs as already shown. In
-  ask4-live the person watched for the dialog and saw none. In ask3-live the person thought they had missed it because
+  ask4-live the person reported watching for the dialog and seeing none. In ask3-live the person thought they had missed it because
   the VM's window was hidden on the host; by the code, no dialog was shown then either. The commands stayed refused,
   so this failed safe, but no one was asked.
 - **The fix.** The service numbers prompts from the time it starts, in milliseconds, so a restart does not reuse a
   number; the tray app forgets a number once the service no longer lists that prompt. tests/ask.rs checks that a
   second queue's first prompt comes after the first queue's.
-- **ask5-live, after the fix.** The dialog came in front of Notepad, which the person had maximized, and of Task
+- **ask5-live, after the fix.** The dialog came in front of Notepad, which the person reported maximized, and of Task
   Manager, which they reported running as administrator (`docs/media/tray-prompt-over-task-manager.png` shows one of
   the run's two dialogs over both). The person clicked Deny on prompt 1797553172360 91 seconds after it opened; the
   audit log records `DENIED` with the person's SID. The retry was asked about again under a new prompt (1797553172361).
@@ -583,5 +583,6 @@ then the same fetch 90 seconds later. Every fetch was refused, and Claude report
   empties the prompt queue, but the person reported the dialog for prompt 1797553172361 still open after the run. An
   answer to it would reach no prompt (`Queue::handle` answers "no open prompt").
 
-Not tested: a prompt that lapses unanswered while the service still holds it; no run has logged `EXPIRED`.
+Not tested: a prompt that lapses unanswered while the service still holds it; no run on 2026-12-17 logged `EXPIRED`
+(`traces/ask-audit-2026-12-17.log`).
 
