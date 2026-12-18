@@ -564,11 +564,12 @@ then the same fetch 90 seconds later. Every fetch was refused, and Claude report
 - **ask3-live and ask4-live: no one was asked.** In each, the service opened prompt 1 and no answer came; the retry
   found prompt 1 still open and added none. The service numbered prompts from 1 each time it started, and
   run-on-vm.ps1 restarts it for every run. The tray app remembered every number it had shown since it started and
-  never forgot one. The same tray process (pid 14860, seen over WinRM before ask2-live and again during ask4-live) ran
-  through ask2-live, which used prompts 1 and 2, so it skipped prompt 1 in both later runs as already shown. In
-  ask4-live the person reported watching for the dialog and seeing none. In ask3-live the person thought they had missed it because
-  the VM's window was hidden on the host; by the code, no dialog was shown then either. The commands stayed refused,
-  so this failed safe, but no one was asked.
+  never forgot one. A tray process with pid 14860 was seen over WinRM before ask2-live and again during ask4-live; no
+  start time for it is kept in this repository, and Windows reuses pids, so that it was the same process is inferred,
+  not shown. If it was, it ran through ask2-live, which used prompts 1 and 2, and by the code it skipped prompt 1 in
+  both later runs as already shown. In ask4-live the person reported watching for the dialog and seeing none. In
+  ask3-live the person thought they had missed it because the VM's window was hidden on the host; by the code, no
+  dialog was shown then either. The commands stayed refused, so this failed safe, but no one was asked.
 - **The fix.** The service numbers prompts from the time it starts, in milliseconds, so a restart does not reuse a
   number; the tray app forgets a number once the service no longer lists that prompt. tests/ask.rs checks that a
   second queue's first prompt comes after the first queue's.
