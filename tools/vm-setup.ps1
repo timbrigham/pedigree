@@ -28,8 +28,8 @@
   They must also be in the policy's [ask] approvers, by SID.
 #>
 param(
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Logging')]
-    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Logging'),
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging')]
+    [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging'),
     [securestring]$AgentPassword,
     [string]$WrapperPath = "$PSScriptRoot\pedigree-run.exe",
     [string]$TrayPath = "$PSScriptRoot\pedigree-tray.exe",
@@ -204,6 +204,20 @@ function Invoke-Tray {
         $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries
         Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Principal $principal -Settings $settings | Out-Null
     }
+}
+
+function Invoke-Lockdown {
+    # C:\pedigree holds the service, its policy and the scripts run as an administrator. A folder made under C:\
+    # inherits Modify for Authenticated Users, so the agent could have replaced any of them (findings F45). Only
+    # administrators and SYSTEM may write; users may read. Every explicit grant below the root is removed, and
+    # canaries.txt is then given back to Administrators and SYSTEM only. Administrators own everything, since an owner
+    # can always change a file's permissions.
+    $run = { param($what) icacls @what /Q | Out-Null; if ($LASTEXITCODE -ne 0) { throw "icacls $what failed ($LASTEXITCODE)" } }
+    & $run @($Root, '/inheritance:r', '/grant:r', 'Administrators:(OI)(CI)F', 'SYSTEM:(OI)(CI)F', 'Users:(OI)(CI)RX')
+    # Everything below takes the root's rules again (resetting the root itself would bring C:\'s back).
+    & $run @("$Root\*", '/T', '/C', '/reset')
+    & $run @($Root, '/setowner', 'Administrators', '/T', '/C')
+    if (Test-Path "$Root\canaries.txt") { & $run @("$Root\canaries.txt", '/inheritance:r', '/grant', 'Administrators:F', 'SYSTEM:F') }
 }
 
 function Invoke-Logging {

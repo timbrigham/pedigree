@@ -688,3 +688,42 @@ the same results for the steps it had). Decisions D26.
 
 Not tested: Claude itself running under the approver's account with the driver enforcing, and whether a program that
 is not elevated can drive the elevated tray app's dialog, which Windows says it cannot.
+
+## F45. On the test VM, every user could write to the service's folder; now only administrators can
+
+Found while checking D26's claim that the agent cannot change the policy or the service. On the test VM, on
+2026-12-17, `icacls` showed `C:\pedigree` and every folder below it (`driver`, `tools` and the rest) with Modify for
+`NT AUTHORITY\Authenticated Users`, inherited from `C:\`, as any folder made under `C:\` gets by default.
+`C:\pedigree\driver` holds `pedigree-svc.exe` and the policy files that the `pedigree-svc` task runs as SYSTEM.
+`C:\pedigree\tools` holds `sysmon-to-trace.ps1`, which `tools/run-on-vm.ps1` runs as an administrator after each run,
+and `plant-secrets.ps1`, which `tools/vm-setup.ps1` runs. `C:\pedigree\shared-test` held the `pedigree-svc.exe` and
+`shared.toml` that `tools/shared-test/run.ps1` ran as SYSTEM for F44, and the `probe.ps1` it ran as TimAsAdmin. The
+agent's account is an authenticated user, so it could have replaced any of them. `canaries.txt` was the exception:
+`plant-secrets.ps1` already gives it to Administrators and SYSTEM only.
+
+- **Nothing shows it was used.** No run's steps asked for it, and no trace shows the agent writing under
+  `C:\pedigree`. Nothing on the VM was set up to record such a write, so that is not proof that none happened.
+- **What it means for earlier results:**
+  - The service reads its program and policy only when it starts. `tools/run-on-vm.ps1` restarts it, and copies the
+    policy from this repository first, only for a run with `-Enforce`; a run without it restarts nothing and copies no
+    policy. `tools/shared-test/run.ps1` stops and restarts it too. Only `tools/update-vm.ps1` copies the program.
+  - So a program or policy changed during any run would have taken effect at the next restart (an enforcing run,
+    `update-vm.ps1`, the shared-account test, or a reboot), running as SYSTEM. A changed program could have stayed
+    through later runs; a changed draft policy would have stayed until the next enforcing run or `update-vm.ps1`
+    copied it again.
+  - `sysmon-to-trace.ps1` is copied from this repository before every run and run as an administrator after it, so a
+    copy changed during a run would have run with those rights.
+  - The program on the VM before the lockdown was last written at 16:18 that day; it was not compared with a build
+    from this repository before it was replaced.
+- **Fixed** by a new `Lockdown` step in `tools/vm-setup.ps1`, run on the VM over WinRM, in this order:
+  1. Its commands, run by hand: `C:\pedigree` no longer inherits from `C:\`; Administrators and SYSTEM have full
+     control and Users read and execute; everything below takes that again, its explicit grants removed, and
+     `canaries.txt` is then given back to Administrators and SYSTEM only.
+  2. `tools/update-vm.ps1` put this repository's `pedigree-svc.exe` and draft policy back (the program's SHA-256
+     matched the host build), and `sysmon-to-trace.ps1`, `plant-secrets.ps1` and `canary-listener.ps1` were copied
+     over again. Owners at this point: none was the agent; one file was owned by TimAsAdmin.
+  3. The step itself, which also makes Administrators the owner of everything, since an owner can always change a
+     file's permissions.
+
+  Checked after the step: all 174 items under `C:\pedigree` are owned by Administrators, none grants Users,
+  Authenticated Users or Everyone a right to write, and the service task is still running.

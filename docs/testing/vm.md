@@ -70,6 +70,12 @@ kept, and the wrapper, driver, service and tasks were installed under the new na
 `tools/vm-setup.ps1` gets the new names directly. The canaries planted before the rename keep the old prefix
 (`agentlock-canary-`); `C:\pedigree\canaries.txt` lists them as planted.
 
+**Lockdown, 2026-12-17 (findings F45).** `C:\pedigree` had inherited Modify for Authenticated Users from `C:\`, so
+the agent could have written to the service's folder. The Lockdown step of `tools/vm-setup.ps1` was run over WinRM:
+only Administrators and SYSTEM may write there now, Users may read everything but `canaries.txt`, and Administrators
+own everything. A checkpoint taken before the lockdown has the old permissions; run the step again after restoring
+one.
+
 Roll back by restoring a checkpoint, never by repairing by hand. A standard checkpoint saves memory, so its files on
 the host contain the signed-in Claude session's tokens: keep them on the host.
 
