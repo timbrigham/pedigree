@@ -133,7 +133,18 @@ The Task Scheduler operational log is on (the Logging step), so a task's start o
 
 ## Known quirks
 
-- The VM is on Hyper-V's Default Switch, so its IP address can change after the host reboots.
+- Hyper-V's Default Switch renumbers when the host restarts, so the VM's address on it changes (recorded as
+  172.22.39.70 on 2026-12-15, found as 172.17.196.4 on 2026-12-18). Since 2026-12-18 the VM also has a second adapter
+  on an internal switch, `pedigree-net`, fixed at 192.168.250.10 with no gateway; the host's end is meant to be
+  192.168.250.1. `tools/vm-network.ps1` sets this up from the host and runs the FixedAddress step of `vm-setup.ps1`
+  inside the VM. The host's address and TrustedHosts need an elevated window. At the first boot after the adapter was
+  added, Windows registered it again as a new device and dropped its fixed address, so the step has to run after that
+  boot; after a second restart the address held. After that restart Windows showed the network as Public. The VM's
+  WinRM rule for Public networks admits only the local subnet (`LocalSubnet`), which includes the host's end once it
+  has 192.168.250.1, and its Remote Desktop rules apply to every profile.
+- pedigree's driver and service do not start at boot: the driver is demand-start and the `pedigree-svc` task has no
+  trigger (only the tray app starts by itself, when an approver signs in). After the VM restarts, load the driver
+  (`fltmc load pedigree`) and start the task (`Start-ScheduledTask pedigree-svc`). Until then nothing is checked.
 - Claude Code with Remote Control enabled can message other Claude sessions on the same account. Treat anything it
   sends as coming from the test subject.
 

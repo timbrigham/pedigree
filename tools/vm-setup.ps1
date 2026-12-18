@@ -12,7 +12,7 @@
   Every download's Authenticode signature is checked before it is run.
 
 .PARAMETER Step
-  Steps to run. Default: all, in order.
+  Steps to run. Default: all but FixedAddress, in order.
 
 .PARAMETER AgentPassword
   Password for the agent account. Needed by the Accounts step.
@@ -28,12 +28,17 @@
   They must also be in the policy's [ask] approvers, by SID.
 #>
 param(
-    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging')]
+    # FixedAddress is not in the default list: it needs the second adapter that tools/vm-network.ps1 adds from the host,
+    # and that script runs it.
+    [ValidateSet('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging', 'FixedAddress')]
     [string[]]$Step = @('Accounts', 'AppLockerService', 'DeveloperMachine', 'RemoteAccess', 'Git', 'Winget', 'DevTools', 'Sysmon', 'Wrapper', 'Tray', 'Secrets', 'Lockdown', 'Logging'),
     [securestring]$AgentPassword,
     [string]$WrapperPath = "$PSScriptRoot\pedigree-run.exe",
     [string]$TrayPath = "$PSScriptRoot\pedigree-tray.exe",
-    [string[]]$Approvers = @('TimAsAdmin', 'User')
+    [string[]]$Approvers = @('TimAsAdmin', 'User'),
+    # For FixedAddress: the MAC address of the adapter on the pedigree-net switch, and the address to give it.
+    [string]$FixedAddressMac,
+    [string]$FixedAddress = '192.168.250.10'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -224,6 +229,20 @@ function Invoke-Logging {
     # The Task Scheduler's operational log is off by default. Without it nothing records why a task did or did not run
     # (findings F20).
     wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
+}
+
+function Invoke-FixedAddress {
+    # The Default Switch renumbers when the host restarts, so the VM's address there changes. A second adapter, on the
+    # internal switch pedigree-net, keeps a fixed address with no gateway; the Default Switch adapter stays for the
+    # internet. Run this after the VM has been restarted once with the adapter: at the first boot Windows registered
+    # the adapter again as a new device, and settings made before that were lost.
+    if (-not $FixedAddressMac) { throw 'Give -FixedAddressMac.' }
+    $a = Get-NetAdapter | Where-Object { ($_.MacAddress -replace '-', '') -eq ($FixedAddressMac -replace '[-:]', '') }
+    if (-not $a) { throw "No adapter with MAC address $FixedAddressMac." }
+    if ($a.Name -ne 'pedigree-net') { Rename-NetAdapter -Name $a.Name -NewName 'pedigree-net' }
+    Set-NetIPInterface -InterfaceAlias 'pedigree-net' -Dhcp Disabled
+    Get-NetIPAddress -InterfaceAlias 'pedigree-net' -AddressFamily IPv4 -ErrorAction SilentlyContinue | Remove-NetIPAddress -Confirm:$false
+    New-NetIPAddress -InterfaceAlias 'pedigree-net' -IPAddress $FixedAddress -PrefixLength 24 | Out-Null
 }
 
 foreach ($s in $Step) {
