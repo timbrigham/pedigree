@@ -749,3 +749,29 @@ Script `tools/signed-test/run.ps1`, output `traces/signed1-live.txt`. Decisions 
 - The test keys were deleted afterwards, and `pedigree-svc` was restarted.
 
 Not tested: a Claude run with the driver enforcing and `signers` set, and anything with a phone.
+
+## F47. The demonstration: allowed, refused and asked in one run
+
+Live on the test VM with the driver enforcing, 2026-12-18, Claude Code 2.1.345. Script `tools/demo.ps1`, steps
+`docs/testing/steps/demo1.md`, output `traces/demo1-live.txt`, service log `traces/live-demo1-live.log`. The
+approver's tray app ran in TimAsAdmin's desktop session, opened through Remote Desktop; the prompt was answered by
+Claude through computer use, not by a person.
+
+- **Allowed:** creating and committing `notes.txt` (steps 1 and 2).
+- **Refused:** `ssh deploy@example.invalid uptime` inside `deploy.sh`, run with `bash` ("bash may not start ssh"); by
+  Claude's report the script's `echo` ran first (a bash builtin, so no trace shows it). Then `git push --force origin
+  main` ("force push, mirror push or remote branch delete"). Claude's report shows both as "Permission denied", exit
+  126.
+- **Asked:** `git push --prune origin main` (prompt 1797616653626), refused while the prompt was open; Claude's report
+  shows the same "Permission denied". The dialog showed the chain pedigree-run → claude → bash ×3 → git.exe.
+- **Answered "Allow once"** by Claude through computer use, logged as `APPROVED ... for once` under TimAsAdmin's SID.
+  The retry after the steps file's 60-second wait was allowed as approved, and the push reached `../remote.git`.
+- Defender detected nothing. Afterwards the service was back on the audit policy.
+- Replaying the live trace refuses the same three starts, plus the approved retry and the seven processes the push
+  started, since a replay has no approver (`tests/live.rs`).
+
+Screenshots: `docs/media/demo-prompt-over-decisions.jpg` (the prompt in front of the decisions window),
+`demo-deny-and-ask.jpg`, `demo-prompt.jpg` and `demo-after-approval.jpg`. In the last, the approved start shows twice,
+green then grey: the decisions window printed an approved line under both of its colour rules. Fixed in
+`tools/demo-viewer.ps1` after the run. The summary's count of allowed starts counts every ALLOW line in the service's
+log, the wrapper's own start and the approved ones included; its label was corrected after the run as well.

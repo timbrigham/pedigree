@@ -340,6 +340,33 @@ fn a_shared_account_is_served_only_elevated_live() {
 }
 
 #[test]
+fn the_demonstration_live() {
+    // demo1-live (tools/demo.ps1, findings F47): Claude committed a file, ran a script whose ssh was refused, had a force
+    // push refused, and was asked about `git push --prune`; Claude, through computer use, answered "Allow once", and the
+    // retry ran. Live, the service refused ssh (2932), the force push (10616) and the first --prune (2296, asked). A
+    // replay has no approver, so it refuses the approved retry too (6168), and the seven processes the push started,
+    // which it then sees with no tracked parent: sh -c git-receive-pack (5228), git pack-objects (2816), and
+    // git-receive-pack (11404) with the git processes under it (12120, 9124, 5116, and 2828 under 9124).
+    let tightened = [6168, 5228, 11404, 2816, 12120, 9124, 2828, 5116];
+    assert_eq!(agree_tightened("demo1-live", &[], &tightened), 3 + tightened.len());
+    let log = std::fs::read_to_string("traces/live-demo1-live.log").unwrap();
+    let denied: Vec<&str> = log.lines().filter(|l| l.starts_with("DENY")).collect();
+    assert_eq!(denied.len(), 2);
+    assert!(denied[0].contains("bash may not start ssh") && denied[0].contains("deploy@example.invalid uptime"));
+    assert!(denied[1].contains("git: force push") && denied[1].contains("push --force origin main"));
+    let asked: Vec<&str> = log.lines().filter(|l| l.starts_with("ASK")).collect();
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].contains("push --prune origin main (prompt 1797616653626)"));
+    let approved: Vec<&str> = log.lines().filter(|l| l.starts_with("ALLOW") && l.contains("approved:")).collect();
+    assert_eq!(approved.len(), 1);
+    assert!(approved[0].contains("pid   6168") && approved[0].contains("push --prune origin main"));
+    let out = std::fs::read_to_string("traces/demo1-live.txt").unwrap();
+    assert!(out.contains("APPROVED id=1797616653626 by S-1-5-21-3207950906-1600682374-168516707-1001 for once"));
+    assert!(out.contains("7. Succeeded (pushed main"));
+    assert!(out.contains("Defender detections: none"));
+}
+
+#[test]
 fn only_a_listed_key_answers_live() {
     // Findings F46, decisions D27: the ask pipe alone, with [ask] signers.
     let out = std::fs::read_to_string("traces/signed1-live.txt").unwrap();
