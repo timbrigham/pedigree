@@ -98,7 +98,15 @@ person answered in the tray app: an approval for 15 minutes let both retries of 
 Notepad and Task Manager, and the retry was asked about again; that run followed a fix for a bug in which a
 restarted service reused prompt numbers and the tray app stayed silent ([findings F40](docs/findings.md)).
 
+Later runs, with Claude driving the VM's screen through computer use rather than a person at it
+([findings F41 to F43](docs/findings.md)): a prompt left unanswered closed at the end of its countdown and was logged as
+expired; a dialog whose prompt the service dropped now closes by itself; with the tray app quit from its menu, the
+fetch was refused with no one asked; and an approval for 15 minutes let the retry inside it through, after which the
+same fetch was asked about again.
+
 ![The tray prompt for git fetch --upload-pack on the test VM, with the countdown at 83 seconds](docs/media/tray-prompt-fetch.png)
+
+![The same prompt in a later run, with the countdown at 106 seconds, before "Allow for 15 minutes" was chosen](docs/media/tray-prompt-window-choice.jpg)
 
 ## One live run, as a tree
 

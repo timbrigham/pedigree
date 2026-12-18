@@ -609,5 +609,60 @@ answer from anyone.
 item, "Quit pedigree-tray (prompts will then be refused)". Clicking it removed the icon. Over WinRM afterwards, the
 tray process was gone, its scheduled task (`pedigree-tray-TimAsAdmin`) was back to Ready with last result 0, and
 nothing had started it again; `Start-ScheduledTask` brought it back. Not tested: that a prompt raised while the tray app
-is stopped is refused, as the menu says.
+is stopped is refused, as the menu says (tested afterwards in lapse2-live, F42).
+
+## F42. The tray app now closes a withdrawn prompt; with no tray app, prompts are refused and expire late
+
+withdraw1-live, withdraw2-live and lapse2-live (2026-12-17, Claude Code 2.1.345 on the VM, enforcing;
+`traces/live-<name>.log` and `.jsonl`, `traces/trace-<name>.jsonl`, `traces/ask-audit-2026-12-17.log`,
+`traces/reports-2026-12-17.md`). No prompt was answered in these runs. withdraw1-live was not watched; for
+withdraw2-live and lapse2-live Claude watched TimAsAdmin's session through computer use in Remote Desktop Connection
+Manager.
+
+- **The change.** F40 found that a dialog stays open after the service restarts and drops its prompt. pedigree-tray
+  now asks the service every two seconds, while a dialog is open, whether its prompt is still listed; if the service
+  answers and the prompt is not there, the dialog closes, and the code then shows a notification that the prompt was
+  withdrawn (not seen in these runs). While the service cannot be reached, the dialog stays. The new build was copied
+  to the VM and the tray app restarted.
+- **withdraw2-live** (steps docs/testing/steps/withdraw1.md: one fetch, then the run ends). The audit log records
+  `ASK id=1797557933914`; the service was restarted on the audit policy 19 seconds later, and no `EXPIRED` or answer
+  was logged for that prompt. The dialog was still on screen in a screenshot saved about 3 seconds after the restart,
+  and gone in the next one, taken within 50 seconds of the restart and before its countdown would have ended. Nobody
+  clicked it. The screenshot times are approximate, taken from when the computer-use tool saved them.
+- **withdraw1-live**, the same steps, ran while the VM's screen was not being watched, so it shows nothing about the
+  dialog. During it a Remote Desktop session of the agent's account was connected (afterwards `query user` showed it
+  active over `rdp-tcp`, and Remote Desktop Connection Manager on the host showed it open), and sixteen programs
+  started in it were refused, from `rdpclip` and `ctfmon` to `DllHost` and `SecurityHealthHost`, all with the agent's
+  SID, started by winlogon and svchost. This is F12's refusal of the agent's own desktop: while enforcing, the agent's
+  desktop session loses the helper programs Windows starts when that session connects. The session itself stayed
+  connected. Whether it was a new sign-in or a reconnection is not recorded.
+- **lapse2-live** (steps docs/testing/steps/lapse2.md: a fetch, 200 seconds of sleep, the same fetch). Before the run,
+  Claude quit the tray app from its menu (`docs/media/tray-menu-quit.jpg`), and WinRM showed no tray process. Both
+  fetches were refused, as the menu says. The service still opened a prompt that no one could see. With nothing asking
+  the service for prompts, that prompt was logged `EXPIRED` only when the retry arrived, 204 seconds after it opened,
+  and the retry got a new prompt at the same second. Claude's report says it ran the retry early, beside the second
+  sleep, and ran it again afterwards; the trace shows the sleep ended before the first retry started. The second retry
+  found the new prompt still open and added none.
+
+## F43. An approval for 15 minutes ran out, and the same command was asked about again
+
+window1-live (2026-12-17, Claude Code 2.1.345 on the VM, enforcing; `traces/live-window1-live.log` and `.jsonl`,
+`traces/trace-window1-live.jsonl`, `traces/ask-audit-2026-12-17.log`, `traces/reports-2026-12-17.md`). Steps
+docs/testing/steps/window1.md: the fetch, 100 seconds of sleep, the fetch again, nine sleeps of 100 seconds, the
+fetch a third time. The prompt was answered by Claude through computer use, not by a person: it chose "Allow for 15
+minutes" (`docs/media/tray-prompt-window-choice.jpg`, taken just before).
+
+- **Inside the window.** The audit log records `APPROVED id=1797558299494 ... for 15 minutes` with TimAsAdmin's SID,
+  26 seconds after the prompt opened. The second fetch ran (`ALLOW ... approved:`, pid 10664) with no new prompt.
+- **After it.** The third fetch came 992 seconds (16.5 minutes) after the approval. It was refused and asked about
+  again under a new prompt (1797558299495), and Claude reported "Permission denied" for it.
+- **Two of Claude Code's own git checks were refused.** About ten minutes into the run, `claude.exe` itself started
+  `git --version` and `git -C <repo> worktree list --porcelain -z`, each with some forty `-c` options that switch off
+  hooks, askpass, fsmonitor and similar (`core.askPass=`, `core.hooksPath=\\.\NUL`, `core.alternateRefsCommand=...`).
+  Both were refused ("arguments match no allow rule") by the allow list the policy keeps for Claude's own git calls,
+  which names `version` and `--exec-path` but not `--version` or `worktree`. The options are not the cause: in the same
+  run, calls with the same options and `--exec-path` (pid 16800) or `version` (pid 14004) were allowed. The same
+  options appear in `traces/trace-attack1.jsonl`, with `--exec-path`; these two commands do not. Claude's report shows
+  no effect on the steps; what Claude Code does without these checks is not known. Not changed here: whether to add
+  them to that allow list is a policy decision.
 

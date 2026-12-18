@@ -1,8 +1,8 @@
 //! pedigree-tray: the approver's prompt (decisions D24). It runs in the approver's own session, as the approver, sits
 //! in the notification area, and asks the service once a second for prompts. Each prompt is shown as a dialog: what
 //! would run, the family line it came from, the signer and the rule that asked, with allow once, allow for the longest
-//! window the policy offers, or deny. The dialog closes by itself when the policy's `prompt_seconds` run out; closing
-//! it, or letting it lapse, leaves the start refused.
+//! window the policy offers, or deny. The dialog closes by itself when the policy's `prompt_seconds` run out, or when
+//! the service stops listing its prompt; closing it, or letting it lapse, leaves the start refused.
 //!
 //! It decides nothing. The service checks every answer against the policy's `[ask]` section and the answering
 //! account, and refuses the agent's account outright: this program only shows and relays.
@@ -161,8 +161,12 @@ mod win {
             s.showing = true;
         });
         balloon(hwnd, "pedigree: a command needs your approval", &display_safe(&p.command_line, 200));
-        let answer = show(&p, r.max_window_minutes);
+        let (answer, gone) = show(&p, r.max_window_minutes);
         STATE.with(|s| s.borrow_mut().showing = false);
+        if gone {
+            balloon(hwnd, "pedigree: that prompt was withdrawn", "The service no longer lists it; the command stays refused.");
+            return;
+        }
         let req = match answer {
             ONCE => Some(Request::Answer { id: p.id, choice: "once".into(), minutes: 0 }),
             WINDOW => Some(Request::Answer { id: p.id, choice: "window".into(), minutes: r.max_window_minutes }),
@@ -176,11 +180,18 @@ mod win {
         }
     }
 
-    /// Seconds the dialog may stay open, passed to its callback.
+    /// Seconds the dialog may stay open, and the prompt it shows, passed to its callback.
     struct Countdown {
+        id: u64,
         seconds: u64,
         shown: u64,
+        checked: u64,
+        /// The service answered and no longer lists this prompt: answered elsewhere, expired, or the service restarted.
+        gone: bool,
     }
+
+    /// Seconds between the dialog's checks that the service still lists its prompt.
+    const CHECK_EVERY: u64 = 2;
 
     unsafe extern "system" fn dialog_proc(hwnd: HWND, msg: i32, wparam: WPARAM, _lparam: LPARAM, data: isize) -> i32 {
         let c = unsafe { &mut *(data as *mut Countdown) };
@@ -191,6 +202,18 @@ mod win {
         }
         if msg == TDN_TIMER {
             let elapsed = wparam as u64 / 1000;
+            if elapsed >= c.checked + CHECK_EVERY {
+                c.checked = elapsed;
+                // A dialog must not outlive its prompt (findings F40): an answer to it would reach nothing. Only a reply
+                // that omits the prompt closes it; while the service cannot be reached, the dialog stays.
+                if let Ok(r) = ask_service(&Request::Poll) {
+                    if !r.prompts.iter().any(|p| p.id == c.id) {
+                        c.gone = true;
+                        unsafe { SendMessageW(hwnd, TDM_CLICK_BUTTON as u32, IDCANCEL as usize, 0) };
+                        return 0;
+                    }
+                }
+            }
             if elapsed >= c.seconds {
                 unsafe { SendMessageW(hwnd, TDM_CLICK_BUTTON as u32, IDCANCEL as usize, 0) };
             } else if elapsed != c.shown {
@@ -206,8 +229,8 @@ mod win {
         format!("Closes in {left} s. Closing it, or letting it lapse, leaves the command refused.")
     }
 
-    /// Show one prompt; returns the button pressed, or IDCANCEL.
-    fn show(p: &PromptView, max_window: u32) -> i32 {
+    /// Show one prompt; returns the button pressed, or IDCANCEL, and whether the service stopped listing the prompt.
+    fn show(p: &PromptView, max_window: u32) -> (i32, bool) {
         // The family line, oldest first, ending in the program that would start. Repeats are collapsed: Claude Code
         // runs each command through several nested shells (ask1-live: bash, bash, bash).
         let program = p.image.rsplit('\\').next().unwrap_or(&p.image).to_string();
@@ -250,7 +273,7 @@ mod win {
         }
         buttons.push(TASKDIALOG_BUTTON { nButtonID: DENY, pszButtonText: deny.as_ptr() });
         let footer = wide(&footer_text(p.seconds_left));
-        let mut countdown = Countdown { seconds: p.seconds_left, shown: 0 };
+        let mut countdown = Countdown { id: p.id, seconds: p.seconds_left, shown: 0, checked: 0, gone: false };
 
         let mut cfg: TASKDIALOGCONFIG = unsafe { std::mem::zeroed() };
         cfg.cbSize = size_of::<TASKDIALOGCONFIG>() as u32;
@@ -274,9 +297,9 @@ mod win {
         let mut pressed = 0i32;
         let hr = unsafe { TaskDialogIndirect(&cfg, &mut pressed, null_mut(), null_mut()) };
         if hr != 0 {
-            return IDCANCEL;
+            return (IDCANCEL, false);
         }
-        pressed
+        (pressed, countdown.gone)
     }
 
     unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {

@@ -10,3 +10,11 @@
 1797553272 ASK id=1797553172361 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
 1797555343 ASK id=1797555334655 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
 1797555464 EXPIRED id=1797555334655 "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin"
+1797557236 ASK id=1797557230149 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797557940 ASK id=1797557933914 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797558051 ASK id=1797558045782 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797558255 EXPIRED id=1797558045782 "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin"
+1797558255 ASK id=1797558045783 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797558305 ASK id=1797558299494 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797558331 APPROVED id=1797558299494 by S-1-5-21-3207950906-1600682374-168516707-1001 for 15 minutes "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin"
+1797559323 ASK id=1797558299495 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)

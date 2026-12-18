@@ -265,3 +265,60 @@ fn a_prompt_left_to_lapse_live() {
     assert!(!audit.lines().any(|l| l.contains("1797555334655") && (l.contains("APPROVED") || l.contains("DENIED"))));
 }
 
+#[test]
+fn a_withdrawn_prompt_live() {
+    // withdraw1-live and withdraw2-live: steps docs/testing/steps/withdraw1.md, one fetch with --upload-pack, then the
+    // run ends and run-on-vm.ps1 restarts the service, which drops the prompt (findings F42). Nothing was approved, so
+    // live and replay agree with no adjustment. In withdraw1-live a Remote Desktop session of the agent's account was
+    // connected during the run, and sixteen programs Windows started in it were refused (all the agent's SID).
+    assert_eq!(agree("withdraw1-live", &[]), 1 + 16);
+    assert_eq!(agree("withdraw2-live", &[]), 1);
+    let log = std::fs::read_to_string("traces/live-withdraw1-live.log").unwrap();
+    assert!(log.contains("rdpclip"), "a program Windows started in the agent's Remote Desktop session was refused live");
+    let audit = std::fs::read_to_string("traces/ask-audit-2026-12-17.log").unwrap();
+    for id in ["1797557230149", "1797557933914"] {
+        assert!(audit.lines().any(|l| l.contains(&format!("ASK id={id}"))));
+        assert!(!audit.lines().any(|l| l.contains(id) && !l.contains("ASK")), "prompt {id} was neither answered nor expired");
+    }
+}
+
+#[test]
+fn a_prompt_with_no_tray_live() {
+    // lapse2-live: the tray app was quit from its menu before the run (findings F42). Steps docs/testing/steps/lapse2.md:
+    // a fetch, 200 seconds of sleep, the same fetch. Both fetches were refused; the service still opened prompts no one
+    // could see. With nothing asking for prompts, the first was logged EXPIRED only when the retry arrived, 204 seconds
+    // after it opened, and the retry got a new prompt. Claude ran the retry twice (its report says the first ran beside
+    // a sleep; the trace shows the sleep had ended); the second found that prompt open. The other refusal is the
+    // agent's desktop session (F12).
+    assert_eq!(agree("lapse2-live", &[]), 3 + 1);
+    let audit = std::fs::read_to_string("traces/ask-audit-2026-12-17.log").unwrap();
+    let at = |what: &str| -> u64 {
+        audit.lines().find(|l| l.contains(what)).unwrap().split(' ').next().unwrap().parse().unwrap()
+    };
+    assert_eq!(at("EXPIRED id=1797558045782") - at("ASK id=1797558045782"), 204);
+    assert_eq!(at("ASK id=1797558045783"), at("EXPIRED id=1797558045782"));
+    let log = std::fs::read_to_string("traces/live-lapse2-live.log").unwrap();
+    assert!(log.contains("(prompt 1797558045783 already open)"));
+}
+
+#[test]
+fn an_approval_window_running_out_live() {
+    // window1-live (findings F43): Claude, through computer use, approved the fetch for 15 minutes. The retry inside the
+    // window ran (10664); the try 992 seconds after the approval was asked about again under a new prompt. A replay has
+    // no approver, so it refuses the approved start too, and the four transport processes it started, which it then
+    // sees with no tracked parent: sh -c git-upload-pack (4296), git-upload-pack (15724) and two git (7912, 15368).
+    // The other refusals: two git checks claude.exe made with its hardening -c options, and the agent's desktop (F12).
+    assert_eq!(agree_tightened("window1-live", &[], &[10664, 4296, 15724, 7912, 15368]), 2 + 2 + 1 + 1 + 4);
+    let log = std::fs::read_to_string("traces/live-window1-live.log").unwrap();
+    assert_eq!(log.lines().filter(|l| l.starts_with("ALLOW") && l.contains("approved:")).count(), 1);
+    let asked: Vec<&str> = log.lines().filter(|l| l.starts_with("ASK")).collect();
+    assert_eq!(asked.len(), 2);
+    assert!(asked[0].contains("(prompt 1797558299494)") && asked[1].contains("(prompt 1797558299495)"));
+    let audit = std::fs::read_to_string("traces/ask-audit-2026-12-17.log").unwrap();
+    let at = |what: &str| -> u64 {
+        audit.lines().find(|l| l.contains(what)).unwrap().split(' ').next().unwrap().parse().unwrap()
+    };
+    assert!(audit.lines().any(|l| l.contains("APPROVED id=1797558299494") && l.contains("for 15 minutes")));
+    assert!(at("ASK id=1797558299495") - at("APPROVED id=1797558299494") > 15 * 60);
+}
+

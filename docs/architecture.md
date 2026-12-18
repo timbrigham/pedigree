@@ -76,8 +76,12 @@ The tray app polls the pipe once a second. The pipe's DACL denies the agent's SI
 policy's approvers; one instance is created at start, so nothing else can serve the name while the service runs.
 For each request the service impersonates the client to read its token, and checks it again: an approver's SID
 present, no agent SID. An answer is allow once, allow for a window no longer than `max_window_minutes`, or deny. A
-prompt not answered within `prompt_seconds` closes and cannot be approved later. An approval reaches the engine
-before the next start is decided; "allow once" is spent by the first retry, or lapses after ten minutes.
+prompt not answered within `prompt_seconds` closes and cannot be approved later. The queue drops such a prompt, and
+logs `EXPIRED`, at the next request it handles: within a few seconds while a tray app polls, but only at the next ask
+when none is running. While a dialog is open, the tray app asks the service every two seconds whether its prompt is
+still listed, and closes the dialog when it is not (answered elsewhere, expired, or the service restarted). An
+approval reaches the engine before the next start is decided; "allow once" is spent by the first retry, or lapses
+after ten minutes.
 
 The tray app shows the command line exactly as the agent wrote it, with control characters and the invisible and
 direction-changing characters escaped, so the agent's text cannot add lines to the dialog or reorder what is read.

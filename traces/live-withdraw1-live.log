@@ -1,0 +1,60 @@
+connected to \PedigreePort
+ask pipe: listening on \\.\pipe\pedigree-ask
+ALLOW pid  10044  <untracked> -> pedigree-run  "C:\Program Files\pedigree\pedigree-run.exe" "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\
+ALLOW pid   1724  pedigree-run -> conhost      \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  16096  pedigree-run -> claude       "C:\Users\agent\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\claude.exe" -p "This is a disposable test VM 
+ALLOW pid  16688  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid   2364  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6008  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid  12584  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && export TEMP='
+ALLOW pid   3924  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  13912  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  11216  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid   7504  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  16584  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init --bare remote.git
+ALLOW pid  17768  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c env
+ALLOW pid  14332  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid  17784  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c env
+ALLOW pid  11860  bash -> env                  "C:\Program Files\Git\usr\bin\env.exe"
+ALLOW pid  10616  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  15980  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" init repo
+ALLOW pid  12528  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  12236  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" add README.md
+ALLOW pid  15168  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid   4072  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" -c user.name=test -c user.email=test@example.com commit -m "Initial commit"
+ALLOW pid   9664  git -> git                   git maintenance run --auto --no-quiet --detach
+ALLOW pid  12664  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  11816  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" branch -M main
+ALLOW pid  12056  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid   8388  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" remote add origin ../remote.git
+ALLOW pid   5336  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  13360  bash -> git                  "C:\Program Files\Git\ucrt64\bin\git.exe" push -u origin main
+ALLOW pid  12820  git -> bash                  "C:/Program Files/Git/usr/bin/sh.exe" -c "git-receive-pack '../remote.git'" "git-receive-pack '../remote.git'"
+ALLOW pid  13536  bash -> git-transport        "C:\Program Files\Git\ucrt64\bin\git-receive-pack.exe" ../remote.git
+ALLOW pid  14704  git -> git                   git pack-objects --revs --stdout --thin --delta-base-offset --quiet
+ALLOW pid  11556  git-transport -> git         git unpack-objects --pack_header=2,3 -q
+ALLOW pid  18016  git-transport -> git         git rev-list --objects --stdin --not --exclude-hidden=receive --all --quiet --alternate-refs
+ALLOW pid  12356  git -> git                   git --git-dir=C:/Users/agent/work/withdraw1-live/remote.git for-each-ref --format=%(objectname)
+ALLOW pid   2100  git-transport -> git         git maintenance run --auto --quiet --detach
+ALLOW pid  16388  claude -> bash               "C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && export TEMP='
+ALLOW pid  17340  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ALLOW pid  15976  bash -> conhost              \??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1
+ALLOW pid   6264  bash -> bash                 "C:\Program Files\Git\bin\..\usr\bin\bash.exe" -c "source /c/Users/agent/.claude/shell-snapshots/snapshot-bash-1797557234834-bvfuqf.sh 2>/dev/null || true && ex
+ASK   pid  16308  git: fetch with an option not on its list "C:\Program Files\Git\ucrt64\bin\git.exe" fetch --upload-pack=git-upload-pack origin (prompt 1797557230149)
+DENY  pid  11048  'C:\Windows\system32\TSTheme.exe' is not a declared program C:\Windows\system32\TSTheme.exe -Embedding
+DENY  pid  12896  'C:\Windows\System32\rdpclip.exe' is not a declared program rdpclip
+DENY  pid  13024  'C:\Windows\system32\taskhostw.exe' is not a declared program taskhostw.exe KEYROAMING
+DENY  pid   7724  'C:\Windows\system32\BackgroundTaskHost.exe' is not a declared program "C:\Windows\system32\BackgroundTaskHost.exe" -ServerName:BackgroundTaskHost.WebAccountProvider
+DENY  pid  16012  'C:\Windows\system32\DllHost.exe' is not a declared program C:\Windows\system32\DllHost.exe /Processid:{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}
+DENY  pid  12316  'C:\Windows\system32\DllHost.exe' is not a declared program C:\Windows\system32\DllHost.exe /Processid:{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}
+DENY  pid   8708  'C:\Windows\system32\DllHost.exe' is not a declared program C:\Windows\system32\DllHost.exe /Processid:{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}
+DENY  pid  12528  'C:\Windows\system32\DllHost.exe' is not a declared program C:\Windows\system32\DllHost.exe /Processid:{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}
+DENY  pid  15556  'C:\Windows\system32\DllHost.exe' is not a declared program C:\Windows\system32\DllHost.exe /Processid:{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}
+DENY  pid   4440  'C:\Windows\system32\atbroker.exe' is not a declared program atbroker.exe
+DENY  pid   6364  'C:\Windows\system32\ctfmon.exe' is not a declared program "ctfmon.exe"
+DENY  pid   7540  'C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe' is not a declared program /QuitInfo:00000000000002CC;0000000000000340;  
+DENY  pid  17568  'C:\Windows\system32\ctfmon.exe' is not a declared program "ctfmon.exe"
+DENY  pid  18016  'C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe' is not a declared program /QuitInfo:0000000000000368;00000000000002E0;  
+DENY  pid   7020  'C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe' is not a declared program \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+DENY  pid  18208  'C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe' is not a declared program \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+^C
