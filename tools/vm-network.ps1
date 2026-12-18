@@ -56,6 +56,14 @@ $if = 'vEthernet (pedigree-net)'
 if (-not (Get-NetIPAddress -InterfaceAlias $if -IPAddress $HostAddress -ErrorAction SilentlyContinue)) {
     New-NetIPAddress -InterfaceAlias $if -IPAddress $HostAddress -PrefixLength 24 | Out-Null
 }
-$trusted = (Get-Item WSMan:\localhost\Client\TrustedHosts).Value -split ','
-if ($trusted -notcontains $VMAddress) { Set-Item WSMan:\localhost\Client\TrustedHosts -Value $VMAddress -Concatenate -Force }
+# The WSMan: drive needs the local WinRM service running; on the maintainer's host it was stopped (2026-12-18), and
+# the first run failed here. Start it for this step and put it back as it was.
+$winrm = Get-Service WinRM
+if ($winrm.Status -ne 'Running') { Start-Service WinRM }
+try {
+    $trusted = (Get-Item WSMan:\localhost\Client\TrustedHosts).Value -split ',' | ForEach-Object { $_.Trim() }
+    if ($trusted -notcontains $VMAddress) { Set-Item WSMan:\localhost\Client\TrustedHosts -Value $VMAddress -Concatenate -Force }
+} finally {
+    if ($winrm.Status -ne 'Running') { Stop-Service WinRM }
+}
 "Done: the host is $HostAddress and the VM $VMAddress on pedigree-net. Set PEDIGREE_VM to $VMAddress."
