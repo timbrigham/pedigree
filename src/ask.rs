@@ -118,7 +118,11 @@ impl Queue {
         let audit = settings.audit_log.as_ref().and_then(|p| {
             std::fs::OpenOptions::new().create(true).append(true).open(p).map_err(|e| eprintln!("ask audit log {p}: {e}")).ok()
         });
-        Queue { settings, agent_sids, prompts: Vec::new(), next_id: 1, approved: Vec::new(), audit }
+        // Prompt ids must not repeat when the service restarts: a tray app that is still running remembers the ids it
+        // has shown, and would take a new prompt with an old id for one it already showed (findings F40). So they
+        // count up from the time the queue was made, in milliseconds.
+        let next_id = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_millis() as u64);
+        Queue { settings, agent_sids, prompts: Vec::new(), next_id, approved: Vec::new(), audit }
     }
 
     fn log(&mut self, line: &str) {

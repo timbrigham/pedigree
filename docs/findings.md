@@ -546,9 +546,38 @@ app running, and answered the prompts in its dialog (`docs/media/tray-prompt-fet
   with no new prompt (`ALLOW ... approved:`, pids 13212 and 17384), each with its transport processes.
 - **The fetch, approved once** (87 seconds after its prompt). Its retry ran (pid 6760). The answers were meant to be
   "once" and "deny"; the person chose differently, and the service did exactly what was chosen.
-- **The audit log** on the VM (`C:\pedigree\ask-audit.log`) records both prompts, both answers, the approval's scope
-  ("for 15 minutes", "for once") and the answering account's SID.
-- Claude's report: steps 1 and 5 failed with "Permission denied"; the retries succeeded.
+- **The audit log** on the VM (`C:\pedigree\ask-audit.log`; the day's lines are in `traces/ask-audit-2026-12-17.log`)
+  records both prompts, both answers, the approval's scope ("for 15 minutes", "for once") and the answering account's
+  SID.
+- Claude's report (`traces/reports-2026-12-17.md`): steps 1 and 5 failed with "Permission denied"; the retries
+  succeeded.
 
-Not tested: Deny clicked by a person (F37 tested it with a script), and a prompt that lapses unanswered.
+Not tested in this run: Deny clicked by a person, and a prompt that lapses unanswered (F40).
+
+## F40. A restarted service reused prompt numbers, and the tray app stayed silent; fixed, then Deny worked
+
+ask3-live, ask4-live and ask5-live (2026-12-17, Claude Code 2.1.345, enforcing; `traces/live-ask3-live.*` to
+`live-ask5-live.*`, `traces/trace-ask3-live.jsonl` to `trace-ask5-live.jsonl`, `traces/ask-audit-2026-12-17.log`,
+`traces/reports-2026-12-17.md`). Steps docs/testing/steps/ask2.md: one `git fetch --upload-pack=git-upload-pack`,
+then the same fetch 90 seconds later. Every fetch was refused, and Claude reported each as "Permission denied".
+
+- **ask3-live.** The prompt opened (prompt 1) and went unanswered: the VM's Remote Desktop window was hidden behind
+  other windows on the host, so the person did not see it. The retry found prompt 1 still open and added none.
+- **ask4-live: no dialog at all.** The service opened prompt 1 and the tray app, still running in the person's
+  session, never showed it. The service numbered prompts from 1 each time it started, and run-on-vm.ps1 restarts it
+  for every run; the tray app remembered every number it had shown since it started, including prompt 1 from
+  ask2-live, and skipped the new prompt 1 as already shown. The command stayed refused, so this failed safe, but no
+  one was asked.
+- **The fix.** The service numbers prompts from the time it starts, in milliseconds, so a restart does not reuse a
+  number; the tray app forgets a number once the service no longer lists that prompt. tests/ask.rs checks that a
+  second queue's first prompt comes after the first queue's.
+- **ask5-live, after the fix.** The prompt (1797553172360) came in front of a maximized Notepad and of Task Manager
+  running as administrator (`docs/media/tray-prompt-over-task-manager.png`). The person clicked Deny 91 seconds after it opened; the audit log records `DENIED` with
+  the person's SID. The retry was asked about again under a new prompt (1797553172361).
+- **Replacing the tray app.** To install the fix the tray app had to be stopped; the person ended it from Task
+  Manager. The scheduler then still counted its task as running, and `Start-ScheduledTask` started nothing until the
+  task was stopped first.
+- **A dialog can outlive its prompt.** run-on-vm.ps1 restarts the service on its audit policy after each run, which
+  empties the prompt queue, but the open dialog for prompt 1797553172361 stayed up. An answer to it would reach no
+  prompt.
 

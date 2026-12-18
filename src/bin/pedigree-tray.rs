@@ -148,7 +148,12 @@ mod win {
             set_tip(hwnd, &status);
         }
         let Ok(r) = r else { return };
-        let next = STATE.with(|s| r.prompts.iter().find(|p| !s.borrow().seen.contains(&p.id)).cloned());
+        // Forget prompts the service no longer lists, so a new prompt is never mistaken for an old one (findings F40).
+        let next = STATE.with(|s| {
+            let mut s = s.borrow_mut();
+            s.seen.retain(|id| r.prompts.iter().any(|p| p.id == *id));
+            r.prompts.iter().find(|p| !s.seen.contains(&p.id)).cloned()
+        });
         let Some(p) = next else { return };
         STATE.with(|s| {
             let mut s = s.borrow_mut();

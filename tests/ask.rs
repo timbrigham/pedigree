@@ -224,6 +224,17 @@ mod queue {
     }
 
     #[test]
+    fn a_restarted_service_does_not_reuse_prompt_ids() {
+        // A tray app outlives a service restart and remembers the ids it showed (findings F40).
+        let mut before = q();
+        let Offer::Prompted(old) = before.offer(key("a"), vec![], "r".into(), None) else { panic!() };
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let mut after = q();
+        let Offer::Prompted(new) = after.offer(key("a"), vec![], "r".into(), None) else { panic!() };
+        assert!(new > old, "prompt {new} after the restart reuses or precedes {old}");
+    }
+
+    #[test]
     fn prompts_close_when_their_time_is_up() {
         let mut q = Queue::new(AskSettings { prompt_seconds: 0, ..settings() }, vec![AGENT.into()]);
         let Offer::Prompted(id) = q.offer(key("a"), vec![], "r".into(), None) else { panic!() };

@@ -1,0 +1,10 @@
+﻿# C:\pedigree\ask-audit.log on the test VM, lines written 2026-12-17 during ask2-live to ask5-live (the first field is Unix time in seconds).
+1797550902 ASK id=1 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" push --prune origin main" (git: push with an option not on its list)
+1797550953 APPROVED id=1 by S-1-5-21-3207950906-1600682374-168516707-1001 for 15 minutes "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" push --prune origin main"
+1797550999 ASK id=2 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797551086 APPROVED id=2 by S-1-5-21-3207950906-1600682374-168516707-1001 for once "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin"
+1797551294 ASK id=1 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797552703 ASK id=1 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797553179 ASK id=1797553172360 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
+1797553270 DENIED id=1797553172360 by S-1-5-21-3207950906-1600682374-168516707-1001 "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin"
+1797553272 ASK id=1797553172361 parent=bash image="c:\\program files\\git\\ucrt64\\bin\\git.exe" "\"C:\\Program Files\\Git\\ucrt64\\bin\\git.exe\" fetch --upload-pack=git-upload-pack origin" (git: fetch with an option not on its list)
