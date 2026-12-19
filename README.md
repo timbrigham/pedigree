@@ -47,7 +47,7 @@ still replay.)
   checked, whoever started it.
 - **As the agent, start Claude through the launcher:** `"C:\Program Files\pedigree\pedigree-run.exe" claude`, with
   the options you would give `claude`. The launcher refuses the command-line options that turn off Claude Code's
-  permission checks; its settings files can still turn them off (D16).
+  permission checks; its settings files can still turn them off (D16, D29).
 - **`claude` typed as the agent while enforcing is refused.** The terminal shows only "Access is denied", so pedigree
   also puts up a message box on that desktop naming the launcher (D28). Tested live: the message appeared, and the
   launcher command it gives then ran Claude from the same prompt (findings F49).

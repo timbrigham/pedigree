@@ -419,3 +419,17 @@ This changes what is said, not what is refused. It does nothing for Claude start
 is out of scope (D4), checked by nothing, and says nothing. A notice for that case would be a separate decision.
 
 What it rules out: a refusal of Claude outside the launcher that leaves its user guessing why.
+
+## D29. D16's open gap, restated: the options are closed, settings files are not (2026-12-19)
+
+Supersedes the "What this does not cover" paragraph of D16, which still names the `--settings` argument as open. The
+launcher's edge to Claude has refused `--settings` (and `--settings=...`) and any argument containing
+`bypassPermissions` since D22, and `--agents` since D23, whose JSON can spell `bypassPermissions` with an escape. Those
+decisions closed the options without saying they superseded D16.
+
+What is still open is the rest of D16's paragraph: Claude Code reads its permission mode from settings files, and a
+session that can write the agent's settings can turn the checks off there with no option on the command line. That is
+a file-access question, out of pedigree's scope as D16 said. The README says the same where it describes the launcher.
+
+What it rules out: reading D16 alone as the current list of what the launcher refuses. The policy's `pedigree-run`
+program is that list.

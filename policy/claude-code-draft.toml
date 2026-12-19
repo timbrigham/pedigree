@@ -1,9 +1,10 @@
 # Draft policy for Claude Code on Windows.
 #
 # Built from what Claude Code was recorded starting on the test VM (traces/). This file is in audit mode, and it also
-# accepts PowerShell and WinRM as session roots, so that recordings made before the wrapper existed still replay.
-# policy/claude-code-enforce.toml is the same policy enforcing, with only the wrapper as a root: the policy every live
-# result was measured with. Regenerate it after changing this file (tests/live.rs checks that they match).
+# lists PowerShell and the WinRM host as wrappers, so that recordings made before the launcher existed still replay.
+# policy/claude-code-enforce.toml is the same policy enforcing, with the launcher as the only wrapper: what the live
+# runs install. After changing this file, regenerate it: set the environment variable PEDIGREE_REGENERATE to 1 and run
+# cargo test --test live, which also checks that they match.
 #
 # How it reads:
 # - Anything not declared as a program is denied inside the agent tree: schtasks, runas, sc, wmic, reg, certutil,
