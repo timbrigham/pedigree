@@ -63,8 +63,18 @@ fn reference_example_loads() {
 fn shipped_policies_load() {
     for entry in std::fs::read_dir("policy").unwrap() {
         let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "toml") {
+        // local.toml is a user's additions (D31), not a policy.
+        if path.extension().is_some_and(|e| e == "toml") && path.file_name().is_some_and(|n| n != "local.toml") {
             Policy::load(&path).unwrap_or_else(|e| panic!("{e}"));
         }
     }
+}
+
+#[test]
+fn local_example_applies_to_the_draft() {
+    let doc = std::fs::read_to_string(REFERENCE).unwrap();
+    let section = doc.split("## `local.toml`").nth(1).expect("a local.toml section");
+    let toml = section.split("```toml").nth(1).and_then(|s| s.split("```").next()).expect("a toml block");
+    let mut p = Policy::load(std::path::Path::new("policy/claude-code-draft.toml")).unwrap();
+    p.apply_local(toml).unwrap_or_else(|e| panic!("the local.toml example in {REFERENCE} does not apply to the draft: {e}"));
 }

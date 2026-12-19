@@ -455,3 +455,30 @@ Covering another account means adding it to the group; the policy file does not 
 
 What it rules out: shipping a policy that has to be edited before it covers anyone, and asking whoever installs
 Pedigree to find and paste SIDs.
+
+## D31. A local file adds to the shipped policy, and can only add (2026-12-19)
+
+The maintainer's call, the second half of making Pedigree usable by others: a user needs to allow the tools their work
+uses and refuse things the shipped policy allows, without editing a 400-line policy that the next release replaces. A
+file named `local.toml` beside the policy holds their additions. The service, `pedigree-watch` and `replay` read it,
+and the service logs what it added. It may declare new programs (`[[program]]`), new edges (`[[allow]]`), and new deny
+or ask rules on a program or on one edge (`[[deny]]`, `[[ask]]`).
+
+- **Add only.** It cannot redefine a shipped program, remove a rule, change the mode or the accounts, or add an entry
+  point from outside the launcher; unknown keys are an error. Edges a local program declares must be plain ids, since an
+  edge with its own rules would replace the child's, including rules a later release adds. An `[[allow]]` loosens by
+  design, and can put back an edge a later release removed, so a local file needs review when the policy is updated.
+  Loosening a shipped refusal means changing the policy, as before.
+- **A rule on a program reaches every place its rules come from.** An edge's own argument rules replace the child
+  program's, so a deny added only to the program would be skipped on such edges. A local rule without `parent` is added
+  to the program's rules and to every edge into it that carries its own; a parent's `"*"` edge with rules gets an exact
+  edge for that program, copied from the `"*"` rules, so the new rule does not spread to the parent's other children.
+  Untested edge case: a launcher-declared program's `"*"` edge, which the engine ignores for the launcher, would start
+  to apply through that copied edge; the shipped policies have no `"*"` edges.
+- **It fails loudly.** A local file that does not load, or names an undeclared program, stops the service like a bad
+  policy does; with the service stopped, the driver fails open.
+- **Same protection as the policy.** It must sit where only administrators can write. Pedigree does not check that.
+
+What it rules out: users forking the shipped policy to make it fit, and a local file that quietly weakens a shipped
+rule. Not built yet: a command-line tool to write these entries from a line of the audit log, and reloading without a
+service restart.

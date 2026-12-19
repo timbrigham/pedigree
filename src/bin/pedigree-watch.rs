@@ -205,10 +205,13 @@ mod win {
             p
         });
         let [policy_path] = args.as_slice() else { usage() };
-        let mut policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+        let (mut policy, local) = Policy::load_with_local(policy_path.as_ref()).unwrap_or_else(|e| {
             eprintln!("policy: {e}");
             std::process::exit(2);
         });
+        if let Some(l) = local {
+            eprintln!("local: {l}");
+        }
         policy.resolve_accounts(&account_sids).unwrap_or_else(|e| {
             eprintln!("policy: {e}");
             std::process::exit(2);

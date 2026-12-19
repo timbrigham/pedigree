@@ -869,3 +869,25 @@ sessions taken before the groups existed. Claude Code was not part of this run.
   group, so per D30 its tray cannot answer until it signs in again.
 
 Afterwards the service was put back on the audit policy.
+
+## F51. A local file's additions held live: a new program allowed, a new refusal made
+
+Live on the test VM, 2026-12-19, Claude Code 2.1.345 (the agent's `claude.exe` file version), enforcing (`run-on-vm.ps1 -Enforce`), with `docs/testing/local1.toml` installed as
+`C:\pedigree\driver\local.toml` beside the enforce policy (decisions D31). Steps `docs/testing/steps/local1.md`;
+service log `traces/live-local1-live.log`, trace `traces/live-local1-live.jsonl`. Claude ran the steps.
+
+- **Loaded and logged.** The service's first line: `local: C:\pedigree\driver\local.toml: 1 programs, 1 edges allowed,
+  1 deny rules, 0 ask rules added`.
+- **A program the policy does not declare, allowed.** `hostname` in Git Bash ran Git's own
+  `C:\Program Files\Git\usr\bin\hostname.exe`, logged `ALLOW ... bash -> hostname`.
+  The shipped policy alone refuses it: replaying the trace without the local file denies that start, and only it
+  (`tests/live.rs`, `local_additions_live`).
+- **A refusal the policy does not make.** `git commit --amend --allow-empty -m Amended` was refused with the local
+  rule's reason, `local: commit --amend rewrites a commit`; the plain `git commit --allow-empty` before it ran. Bash
+  reported "Permission denied". Replayed without the local file, the amend is allowed.
+- **The agent can read the policy folder.** Before the steps, Claude ran `ls -la C:/pedigree/driver/` and
+  `ls docs/testing`, allowed as ordinary listings: the steps file's introduction named both places, the installed local
+  file and its source. Only administrators and SYSTEM can write there (F45); `icacls C:\pedigree\driver` gives
+  Users read and execute, so the agent can read the policy and any local file, and so what is refused.
+
+Afterwards the local file was removed and the service put back on the audit policy, whose log then began `local: none`.

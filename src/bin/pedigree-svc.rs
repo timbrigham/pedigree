@@ -237,7 +237,7 @@ mod win {
         }
         if args.first().map(String::as_str) == Some("--ask-test") {
             let policy_path = args.get(1).unwrap_or_else(|| usage());
-            let mut policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+            let (mut policy, _) = Policy::load_with_local(policy_path.as_ref()).unwrap_or_else(|e| {
                 eprintln!("policy: {e}");
                 std::process::exit(2);
             });
@@ -278,10 +278,13 @@ mod win {
             p
         });
         let [policy_path] = args.as_slice() else { usage() };
-        let mut policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+        // The policy, and the additions of a local.toml beside it (D31). A local file that does not load stops the
+        // service, like a policy that does not.
+        let (mut policy, local) = Policy::load_with_local(policy_path.as_ref()).unwrap_or_else(|e| {
             eprintln!("policy: {e}");
             std::process::exit(2);
         });
+        println!("local: {}", local.unwrap_or_else(|| "none".into()));
         // Account names to this machine's SIDs (D30). A name that is not here stops the service, loudly: running on
         // would leave nobody covered by identity.
         policy.resolve_accounts(&account_sids).unwrap_or_else(|e| {

@@ -18,10 +18,14 @@ fn main() {
         eprintln!("usage: replay [--trees-only] <policy.toml> <trace.jsonl>");
         std::process::exit(2);
     }
-    let mut policy = Policy::load(args[1].as_ref()).unwrap_or_else(|e| {
+    // The policy and a local.toml beside it, if any (D31): try local rules on a trace before installing them.
+    let (mut policy, local) = Policy::load_with_local(args[1].as_ref()).unwrap_or_else(|e| {
         eprintln!("policy: {e}");
         std::process::exit(2);
     });
+    if let Some(l) = local {
+        eprintln!("local: {l}");
+    }
     // Traces carry the SIDs of the machine they were recorded on: the test VM's (D30).
     policy.resolve_accounts(&recorded_accounts).unwrap_or_else(|e| {
         eprintln!("policy: {e}");

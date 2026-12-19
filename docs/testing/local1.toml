@@ -1,0 +1,17 @@
+# Local additions for the live test docs/testing/steps/local1.md (decisions D31). Installed on the VM as
+# C:\pedigree\driver\local.toml, beside the policy, for that run only.
+
+# A program the shipped policy does not declare, and an edge to it.
+[[program]]
+id = "hostname"
+# Git Bash finds its own hostname.exe first; Windows has one too.
+image = ['C:\Program Files\Git\usr\bin\hostname.exe', 'C:\Windows\System32\HOSTNAME.EXE']
+
+[[allow]]
+parent = "bash"
+child = "hostname"
+
+# A refusal the shipped policy does not make, on every path git's rules come from.
+[[deny]]
+program = "git"
+rule = { subcommand = "commit", any = ["--amend"], reason = "local: commit --amend rewrites a commit" }

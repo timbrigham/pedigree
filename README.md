@@ -255,6 +255,12 @@ The policy is a **parent-to-child map**: which program may start which, with arg
 each edge. Because a process also counts as the agent's when it runs as the agent's account, a program started for the
 agent through WMI or the Task Scheduler is caught too (tested live: findings F20, F23).
 
+The agent's accounts and the approvers are named by local group, `pedigree-agents` and `pedigree-approvers`, so the
+same policy works on any machine: add an account to the group to cover it (decisions D30). To fit the rules to your
+own work, put a `local.toml` beside the policy: it can declare programs, allow edges, and add deny and ask rules, but
+never remove a shipped rule (decisions D31; [the reference](docs/policy-reference.md#localtoml-your-own-additions)).
+Both tested live on the VM (findings F50, F51).
+
 ### Allow, deny, and ask
 
 Allow rules say what is known to be fine and deny rules what is known to be bad; a third class, **ask**, covers the

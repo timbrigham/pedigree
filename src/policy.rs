@@ -264,6 +264,46 @@ impl ArgRule {
     }
 }
 
+/// The local override file's name: it sits beside the policy it adds to (decisions D31).
+pub const LOCAL_FILE: &str = "local.toml";
+
+/// A local override file (decisions D31): additions only.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Local {
+    /// New programs. An id the policy already declares is an error.
+    #[serde(default, rename = "program")]
+    programs: Vec<Program>,
+    /// New edges: `parent` may start `child`, under the child's own argument rules.
+    #[serde(default)]
+    allow: Vec<LocalEdge>,
+    /// New refusals.
+    #[serde(default)]
+    deny: Vec<LocalRule>,
+    /// New prompts to a human.
+    #[serde(default)]
+    ask: Vec<LocalRule>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LocalEdge {
+    parent: String,
+    child: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LocalRule {
+    /// The program whose start the rule judges.
+    program: String,
+    /// If given, the rule applies only when this program starts it.
+    #[serde(default)]
+    parent: Option<String>,
+    /// The argument rule, in the policy's own form: `{ subcommand = "clean", any = ["-x"], reason = "..." }`.
+    rule: ArgRule,
+}
+
 impl Policy {
     pub fn from_toml(text: &str) -> Result<Policy, String> {
         let mut p: Policy = toml::from_str(text).map_err(|e| e.to_string())?;
@@ -275,6 +315,121 @@ impl Policy {
     pub fn load(path: &std::path::Path) -> Result<Policy, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         Self::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// Load a policy and, if a file named `local.toml` sits beside it, apply that file's additions (decisions D31).
+    /// Returns what the local file added, for the log, or None when there is no local file.
+    pub fn load_with_local(path: &std::path::Path) -> Result<(Policy, Option<String>), String> {
+        let mut policy = Self::load(path)?;
+        let local = path.with_file_name(LOCAL_FILE);
+        if !local.exists() {
+            return Ok((policy, None));
+        }
+        let text = std::fs::read_to_string(&local).map_err(|e| format!("{}: {e}", local.display()))?;
+        let added = policy.apply_local(&text).map_err(|e| format!("{}: {e}", local.display()))?;
+        Ok((policy, Some(format!("{}: {added}", local.display()))))
+    }
+
+    /// Add a local file's programs, edges and rules to this policy (decisions D31). A local file only adds: it cannot
+    /// redefine a shipped program, remove a rule, or let anything start from outside the launcher. Its `[[allow]]` edges
+    /// do loosen, by design, and can put back an edge a later release removed. Returns a summary of what was added.
+    pub fn apply_local(&mut self, text: &str) -> Result<String, String> {
+        let local: Local = toml::from_str(text).map_err(|e| e.to_string())?;
+        let (np, ne, nd, na) = (local.programs.len(), local.allow.len(), local.deny.len(), local.ask.len());
+        for mut p in local.programs {
+            if self.program(&p.id).is_some() {
+                return Err(format!("program '{}' is already declared by the policy; a local file may only add programs", p.id));
+            }
+            for s in p.image.iter_mut() {
+                *s = expand(s);
+            }
+            // An edge's own rules replace the child's, so a local edge with rules into a shipped program would skip
+            // every rule a later release adds to that program. Local edges take the child's rules.
+            if let Some(c) = p.children.iter().find(|c| c.args().is_some()) {
+                return Err(format!(
+                    "program '{}': the edge to '{}' has its own argument rules; in a local file an edge takes the child's rules, so add [[deny]] or [[ask]] entries instead",
+                    p.id,
+                    c.id()
+                ));
+            }
+            self.programs.push(p);
+        }
+        for e in &local.allow {
+            self.declared(&e.child, "[[allow]] child")?;
+            let parent = self.program_mut(&e.parent, "[[allow]] parent")?;
+            if !parent.children.iter().any(|c| c.id() == e.child || c.id() == "*") {
+                parent.children.push(Child::Id(e.child.clone()));
+            }
+        }
+        for (rules, ask) in [(&local.deny, false), (&local.ask, true)] {
+            for r in rules {
+                self.add_rule(r, ask)?;
+            }
+        }
+        self.validate()?;
+        Ok(format!("{np} programs, {ne} edges allowed, {nd} deny rules, {na} ask rules added"))
+    }
+
+    fn declared(&self, id: &str, what: &str) -> Result<(), String> {
+        self.program(id).map(|_| ()).ok_or_else(|| format!("{what} names undeclared program '{id}'"))
+    }
+
+    fn program_mut(&mut self, id: &str, what: &str) -> Result<&mut Program, String> {
+        self.programs.iter_mut().find(|p| p.id == id).ok_or_else(|| format!("{what} names undeclared program '{id}'"))
+    }
+
+    /// Add a local deny or ask rule wherever the engine could take `program`'s argument rules from: with `parent`, that
+    /// one edge; without, the program's own rules and every edge into it that carries its own, since an edge's rules
+    /// replace the program's (engine: "the edge's own rules if it has them"). A parent's `"*"` edge with rules gets an
+    /// exact edge for this program, copied from the `"*"` rules, so the new rule applies to this program alone.
+    fn add_rule(&mut self, r: &LocalRule, ask: bool) -> Result<(), String> {
+        let push = |rules: &mut ArgRules| if ask { rules.ask.push(r.rule.clone()) } else { rules.deny.push(r.rule.clone()) };
+        let own = self.program_mut(&r.program, "rule program")?.args.clone();
+        let parents: Vec<String> = match &r.parent {
+            Some(p) => {
+                self.declared(p, "rule parent")?;
+                vec![p.clone()]
+            }
+            None => {
+                push(&mut self.program_mut(&r.program, "rule program")?.args);
+                self.programs.iter().map(|p| p.id.clone()).collect()
+            }
+        };
+        let mut reached = r.parent.is_none();
+        for pid in parents {
+            let parent = self.program_mut(&pid, "rule parent")?;
+            let exact = parent.children.iter().position(|c| c.id() == r.program);
+            let star = parent.children.iter().position(|c| c.id() == "*");
+            match (exact, star) {
+                (Some(i), _) => {
+                    reached = true;
+                    match &mut parent.children[i] {
+                        Child::Edge { args: Some(a), .. } => push(a),
+                        // A plain edge takes the program's rules: already updated when no parent was given.
+                        c if r.parent.is_some() => {
+                            let mut a = own.clone();
+                            push(&mut a);
+                            *c = Child::Edge { id: r.program.clone(), args: Some(a) };
+                        }
+                        _ => {}
+                    }
+                }
+                (None, Some(i)) => {
+                    reached = true;
+                    let star_args = parent.children[i].args().cloned();
+                    if star_args.is_some() || r.parent.is_some() {
+                        let mut a = star_args.unwrap_or_else(|| own.clone());
+                        push(&mut a);
+                        parent.children.push(Child::Edge { id: r.program.clone(), args: Some(a) });
+                    }
+                }
+                (None, None) => {}
+            }
+        }
+        if !reached {
+            return Err(format!("'{}' does not start '{}': nothing to add a rule to", r.parent.as_deref().unwrap_or_default(), r.program));
+        }
+        Ok(())
     }
 
     /// Turn `agent_accounts` and `[ask] approver_accounts` into SIDs with `lookup` and add them to `agent_sids` and

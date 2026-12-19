@@ -85,6 +85,42 @@ write, and the service enforces it; the tray app that shows the prompt cannot ch
 | `signers` | list of Ed25519 public keys, 64 hex digits | `[]` | Keys whose signature every answer must carry (D27), over that prompt's id, parent, image and command line, the answer and an expiry at most 600 seconds ahead. Adds to the account checks above; does not replace them. Empty means answers are not signed. The tray app does not sign; `pedigree-approve` is the stand-in signer |
 | `shared_account` | bool | `false` | The agent runs under the approver's own account (D26). Only an elevated tray app may answer, nothing in an agent tree may run elevated, and the service answers no request unless UAC is on, always asks administrators and uses the secure desktop (checked at start and before each request). The tray app must then run elevated. Needs `approvers`, none of them in `agent_sids`. Gives up identity scope: see D26 for what that leaves uncaught |
 
+## `local.toml` (your own additions)
+
+A file named `local.toml` beside the policy adds to it (decisions D31). The service, `pedigree-watch` and `replay` all
+read it; the service logs what it added (`local: ...: 1 programs, 1 edges allowed, ...`) and will not start if it does
+not load. Put it where only administrators can write, like the policy. It can only add:
+
+| Section | Keys | Meaning |
+|---|---|---|
+| `[[program]]` | as in the policy | A new program. An `id` the policy already declares is an error: a local file cannot change a shipped program's images or signers |
+| `[[allow]]` | `parent`, `child` | `parent` may start `child`, under `child`'s own argument rules. Both must be declared, here or in the policy |
+| `[[deny]]` | `program`, `parent` (optional), `rule` | Refuse starts of `program` whose arguments match `rule`, written as in [A rule](#a-rule). Without `parent`, the rule goes everywhere `program`'s argument rules come from: its own rules and every edge into it that carries its own, since an edge's rules replace the program's. With `parent`, only that edge |
+| `[[ask]]` | as `[[deny]]` | Put matching starts to a human instead (D24) |
+
+There is no way to remove a shipped rule, change the mode or the accounts, or let anything start from outside the
+launcher. Edges a local program declares in `children` must be plain ids: an edge with its own rules would replace the
+child's rules, including rules a later release adds to it. An `[[allow]]` does loosen, by design: if a later release
+removes an edge, an old `[[allow]]` for it puts it back, so review `local.toml` when the policy is updated. To loosen a
+shipped refusal, change the policy itself.
+
+```toml
+[[program]]
+id = "dotnet"
+image = ['C:\Program Files\dotnet\dotnet.exe']
+
+[[allow]]
+parent = "bash"
+child = "dotnet"
+
+[[deny]]
+program = "git"
+rule = { subcommand = "clean", any = ["-x", "-X", "-fdx"], reason = "git clean that removes ignored files" }
+```
+
+To try one before installing it, put it beside a copy of the policy and replay a trace through that copy:
+`cargo run --bin replay -- <copy of the policy> <trace.jsonl>`.
+
 ## Paths
 
 - Path globs are case-insensitive. `/` counts as `\`. `*` stays within one folder and `**` crosses folders.

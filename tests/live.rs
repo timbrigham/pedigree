@@ -58,7 +58,12 @@ fn denied_live(name: &str) -> BTreeSet<u32> {
 
 /// Pids the replay denies.
 fn denied_replay(name: &str) -> BTreeSet<u32> {
-    let mut engine = Engine::new(enforce_policy());
+    denied_replay_with(name, enforce_policy())
+}
+
+/// Pids the replay denies under `policy`.
+fn denied_replay_with(name: &str, policy: pedigree::Policy) -> BTreeSet<u32> {
+    let mut engine = Engine::new(policy);
     let mut out = BTreeSet::new();
     for line in std::fs::read_to_string(format!("traces/live-{name}.jsonl")).unwrap().lines() {
         let line = line.trim().trim_start_matches('\u{feff}');
@@ -420,4 +425,17 @@ fn agents_named_by_group_live() {
     // up as the group's SID alone (its log's first line). The agent's WinRM host, started by svchost outside every
     // agent tree, was refused: identity scope through the group. Replay resolves the name to the test VM's accounts.
     assert_eq!(agree("d30-live", &[]), 1);
+}
+#[test]
+fn local_additions_live() {
+    // local1-live (findings F51): docs/testing/local1.toml installed beside the enforce policy. It allowed bash to start
+    // hostname, which the policy does not declare, and refused git commit --amend, which the policy allows.
+    let mut policy = enforce_policy();
+    policy.apply_local(&std::fs::read_to_string("docs/testing/local1.toml").unwrap()).unwrap();
+    let live = denied_live("local1-live");
+    assert_eq!(live, denied_replay_with("local1-live", policy), "live denials (left) and replayed denials (right) differ");
+    assert_eq!(live.len(), 1, "only the amend was refused");
+    // Without the local file the same trace decides otherwise: hostname refused, the amend allowed.
+    let plain = denied_replay("local1-live");
+    assert_eq!(plain, BTreeSet::from([14600]), "without the local file only hostname (pid 14600) is refused");
 }
