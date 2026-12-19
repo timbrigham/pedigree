@@ -26,10 +26,22 @@ Do not rely on pedigree to protect a machine. You can try its policy engine with
 ## Why
 
 A rule on an agent's command text can be passed by writing a script and running it: the rule sees `bash deploy.sh`,
-not the `ssh` or `git push --force` inside. pedigree works at the operating system instead, where each program the
+not the `ssh` or `git push --force` inside. 
+
+As of today, a pre tool use hook only works for literal matches, and cannot follow into a grandchild process. 
+
+This exact defect has caused damage in others of my projects, which cost me real world time and money. 
+Cases that should have been simple to avoid. The most notable example was a `git reset --hard` was run before commiting, 
+several hours of work. The repository reported to be clean, even after this exact command had been blacklisted in `settings.json`.
+Then I needed to figure out what happened to my afternoon of work. 
+
+The pedigree tool works at the operating system instead, where each program the
 agent starts is a process start, however it was started. A kernel driver asks a policy service about every process
 start on the machine. For the agent's processes, the service checks which program it is, which program started it (its
 pedigree), and with which arguments, and refuses anything the policy does not allow.
+
+This was inspired by my day job, where I've worked extensively with endpoint control products. This is a minimal 
+version of one small piece of the tooling available in BeyondTrust EPM. 
 
 The agent's processes are the ones in a tree that begins at a small launcher, `pedigree-run.exe`, plus anything that
 runs as the agent's own Windows account. The agent gets an account of its own, and you approve from yours. The
