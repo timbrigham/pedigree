@@ -28,15 +28,17 @@ Do not rely on pedigree to protect a machine. You can try its policy engine with
 A rule on an agent's command text can be passed by writing a script and running it: the rule sees `bash deploy.sh`,
 not the `ssh` or `git push --force` inside. 
 
-As of today, a pre tool use hook only works for literal matches, and cannot follow into a grandchild process. 
+A pre-tool-use hook, or a deny rule in `settings.json`, judges the command text, not the processes it starts, 
+so it can't follow a script into the commands the script runs.
 
-This exact defect has caused damage in others of my projects, which cost me real world time and money. 
-Cases that should have been simple to avoid. The most notable example was a `git reset --hard` was run before commiting, 
-several hours of work. The repository reported to be clean, even after this exact command had been blacklisted in `settings.json`.
-Then I needed to figure out what happened to my afternoon of work. 
+This exact gap has cost me real-world time and money in other projects of mine, in cases that should have been simple to avoid. 
+Among the worst: a `git reset --hard` ran before I had committed, and wiped several hours of work. The repository then reported itself 
+clean, even though that exact command was denied in a pre tool use hook. 
+Working out what had happened to my afternoon was harder still, because I had no audit log to look at. 
+Pedigree logs every decision it makes about the agent's processes.
 
-The pedigree tool works at the operating system instead, where each program the
-agent starts is a process start, however it was started. A kernel driver asks a policy service about every process
+The pedigree tool works at the operating system instead, where each program the agent starts is a process start, 
+however it was started. A kernel driver asks a policy service about every process
 start on the machine. For the agent's processes, the service checks which program it is, which program started it (its
 pedigree), and with which arguments, and refuses anything the policy does not allow.
 
