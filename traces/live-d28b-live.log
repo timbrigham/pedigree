@@ -1,0 +1,16 @@
+connected to \PedigreePort
+ask pipe: listening on \\.\pipe\pedigree-ask
+DENY  pid  14332  claude must be started through the launcher, pedigree-run.exe claude  --version
+TOLD session 4: start Claude through pedigree-run.exe
+DENY  pid  15432  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+DENY  pid  15428  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXxw3e32mpkfkfbh0tznpwwqfw96t0tfx6.mca
+DENY  pid   9052  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.Accounts.AppXqe94epy97qwa6w3j6w132e8zvcs117nd.mca
+DENY  pid  14200  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.DesktopSpotlight.AppXz2j21w56bgxkgsjhtn7zkjsepq96erz2.mca
+DENY  pid  14436  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.DesktopSpotlight.AppXz2j21w56bgxkgsjhtn7zkjsepq96erz2.mca
+DENY  pid  14452  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WebExperienceHost.AppXt2rk6m02ana976jna04hdq35jfnzy7f7.mca
+DENY  pid  11556  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WebExperienceHost.AppXt2rk6m02ana976jna04hdq35jfnzy7f7.mca
+ALLOW pid   4448  <untracked> -> pedigree-run  "C:\Program Files\pedigree\pedigree-run.exe"  claude --version
+ALLOW pid  15992  pedigree-run -> claude       "claude" --version
+DENY  pid  11528  'C:\Windows\system32\svchost.exe' is not a declared program C:\Windows\system32\svchost.exe -k UnistackSvcGroup
+DENY  pid  16300  'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' is not a declared program "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=gpu-process --disable-gpu-sandbox --gpu-vendor-id=5140 --gpu-device-id=140 --gpu-sub-syste
+^C

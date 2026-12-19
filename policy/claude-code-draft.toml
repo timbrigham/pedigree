@@ -68,10 +68,12 @@ children = [
 [[program]]
 id = "claude"
 # Winget installs per user under AppData, which the agent can write to, so the path alone proves nothing: the image
-# must also carry Anthropic's signature. The kernel reports the resolved path, so the WinGet\Links symlink never
-# appears.
+# must also carry Anthropic's signature. Claude Code starts its own copies by the resolved path, but `claude` typed in
+# a terminal runs winget's symlink in WinGet\Links, and the kernel reports that path (findings F49); the signer is read
+# through the link.
 image = [
     'C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Anthropic.ClaudeCode_*\claude.exe',
+    'C:\Users\*\AppData\Local\Microsoft\WinGet\Links\claude.exe',
     'C:\Users\*\.local\bin\claude.exe',
 ]
 signer = ["Anthropic, PBC"]

@@ -1,0 +1,21 @@
+connected to \PedigreePort
+ask pipe: listening on \\.\pipe\pedigree-ask
+DENY  pid  15944  'C:\Users\agent\AppData\Local\Microsoft\WinGet\Links\claude.exe' is not a declared program claude  --version
+DENY  pid  16020  'C:\Windows\system32\taskhostw.exe' is not a declared program taskhostw.exe $(Arg0)
+DENY  pid  11332  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+DENY  pid  16396  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+DENY  pid  16204  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+DENY  pid  16124  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+DENY  pid  16128  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+DENY  pid   5600  'C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe" -Embedding
+DENY  pid   9604  'C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe' is not a declared program "C:\Program Files\WindowsApps\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe\StoreDesktopExtension.exe" -Embedding
+DENY  pid  12828  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXpybpk6fj2fe0gb0jan49e6dncngk3pa1.mca
+DENY  pid   8200  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid   5876  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  10512  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid   3212  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid   5188  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  11216  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.RulesEngine.AppXgphnekvm0vv49drvfehh4b6kyf6ckafp.mca
+DENY  pid   9876  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+DENY  pid  10536  'C:\Windows\system32\backgroundTaskHost.exe' is not a declared program "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WindowsBackup.AppXnn6fnh4raxtmg45ba8k2f4ykb7n0k3y4.mca
+^C

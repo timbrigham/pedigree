@@ -261,6 +261,27 @@ fn wrapper_is_the_only_entry_point() {
 }
 
 #[test]
+fn claude_typed_outside_the_launcher_is_told_the_way_in() {
+    // `claude` typed in a terminal of the agent's (cmd here: the draft still lists PowerShell as a wrapper): refused,
+    // with a reason that names the launcher, and marked for the service to tell that session (decisions D28).
+    let mut e = engine("enforce");
+    let cmd = r"C:\Windows\System32\cmd.exe";
+    let d = e.on_start(&start(31, 700, Some(cmd), CLAUDE, "claude"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    assert_eq!(d.reason, "claude must be started through the launcher, pedigree-run.exe");
+    assert!(e.outside_launcher(&d));
+    // Claude starting Claude inside its own tree keeps the ordinary reason, and pops nothing up.
+    session(&mut e);
+    let d = e.on_start(&start(32, 20, Some(BASH), CLAUDE, "claude -p x"));
+    assert_eq!(d.verdict, Verdict::Deny, "{}", d.reason);
+    assert!(!e.outside_launcher(&d), "{}", d.reason);
+    // Any other program started that way keeps the ordinary reason.
+    let d = e.on_start(&start(33, 700, Some(cmd), GIT, "git status"));
+    assert_eq!(d.reason, "<untracked> may not start git");
+    assert!(!e.outside_launcher(&d));
+}
+
+#[test]
 fn programs_in_writable_folders_need_their_signer() {
     let mut e = engine("enforce");
     session(&mut e);

@@ -12,7 +12,7 @@ A policy is a TOML file. Unknown keys are an error. Every key below is checked b
 | `wrapper` | list of path globs | `[]` | Images of the launcher. A process the wrapper starts is the root of an agent tree |
 | `roots` | list of program ids | `[]` | Programs the wrapper may start. If a program declared with the wrapper's image has an edge to the root, that edge's argument rules apply even when the wrapper itself is not tracked (D22) |
 | `agent_sids` | list of SIDs | `[]` | User or group SIDs of the agent account. A process carrying one is in scope even with no tracked parent |
-| `orphans` | list of program ids | `[]` | Programs that may start in scope with no tracked parent. Empty means such starts are denied |
+| `orphans` | list of program ids | `[]` | Programs that may start in scope with no tracked parent. Empty means such starts are denied. A root refused this way is refused with a reason that names the launcher, and the service tells the desktop session that tried (D28) |
 | `anywhere` | list of program ids | `[]` | Programs any in-scope process may start (the console host) |
 | `program` | array of tables | `[]` | The programs; see below |
 | `ask` | table | see below | How a start an `ask` rule matched is put to a human (D24) |

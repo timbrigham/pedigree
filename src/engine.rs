@@ -120,7 +120,8 @@ enum Check {
 }
 
 const WRAPPER: &str = "<wrapper>";
-const UNTRACKED: &str = "<untracked>";
+/// The parent of a start in scope (by account) that no agent tree accounts for.
+pub const UNTRACKED: &str = "<untracked>";
 
 impl Engine {
     pub fn new(policy: Policy) -> Self {
@@ -185,6 +186,17 @@ impl Engine {
     /// Whether `image` is one of the policy's wrapper images, whose children start new agent trees.
     pub fn is_wrapper(&self, image: &str) -> bool {
         self.policy.wrapper.iter().any(|w| matches(w, image, true))
+    }
+
+    /// Whether a program id is one the launcher starts as a session root (Claude).
+    pub fn is_root(&self, id: &str) -> bool {
+        self.policy.roots.iter().any(|r| r == id)
+    }
+
+    /// A start refused because a session root was started as the agent from outside any tree, such as `claude` typed
+    /// in the agent's terminal. The service tells that session's user to use the launcher (decisions D28).
+    pub fn outside_launcher(&self, d: &Decision) -> bool {
+        d.verdict == Verdict::Deny && d.parent == UNTRACKED && d.program.as_deref().is_some_and(|p| self.is_root(p))
     }
 
     pub fn on_start(&mut self, s: &Start) -> Decision {
@@ -292,6 +304,11 @@ impl Engine {
         let edge_args = match edge {
             Some(a) => a,
             None if anywhere && parent != UNTRACKED => None,
+            // A session root (Claude) started as the agent from outside any tree, say from a terminal: name the way in,
+            // since "<untracked> may not start claude" tells the person at the terminal nothing (decisions D28).
+            None if parent == UNTRACKED && self.is_root(child) => {
+                return Check::Deny(format!("{child} must be started through the launcher, pedigree-run.exe"))
+            }
             None => return Check::Deny(format!("{parent} may not start {child}")),
         };
 

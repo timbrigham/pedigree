@@ -35,6 +35,28 @@ The agent's processes are the ones in a tree that begins at a small launcher, `p
 runs as the agent's own Windows account. The agent gets an account of its own, and you approve from yours. The
 launcher is installed where the agent cannot write, and it is the only program allowed to start Claude.
 
+## Starting a session
+
+With the enforce policy, pedigree checks only the agent: processes in a tree the launcher started, and anything
+running as the agent's account. So how Claude is started decides whether it is checked. (The draft policy, in audit
+mode, also treats PowerShell and the WinRM host as launchers, so that recordings made before the launcher existed
+still replay.)
+
+- **Claude run by your own account is not checked.** It is not the agent's, so with the enforce policy pedigree leaves
+  it alone, and everything it starts under your account too (D4). Anything started as the agent's account is still
+  checked, whoever started it.
+- **As the agent, start Claude through the launcher:** `"C:\Program Files\pedigree\pedigree-run.exe" claude`, with
+  the options you would give `claude`. The launcher refuses the command-line options that turn off Claude Code's
+  permission checks; its settings files can still turn them off (D16).
+- **`claude` typed as the agent while enforcing is refused.** The terminal shows only "Access is denied", so pedigree
+  also puts up a message box on that desktop naming the launcher (D28). Tested live: the message appeared, and the
+  launcher command it gives then ran Claude from the same prompt (findings F49).
+- **The agent's own desktop does not work well while enforcing.** Windows' own helpers started as the agent are
+  refused (F12, F29, F49). The scripted test runs do not work in it: they start the launcher as the agent from a
+  scheduled task (`tools/run-on-vm.ps1`). A desktop for the agent to work in is not supported yet.
+
+![pedigree's message after claude was typed as the agent: start it with pedigree-run.exe](docs/media/outside-launcher-message.jpg)
+
 ## See it run
 
 `tools/demo.ps1` runs one Claude Code session on the test VM with the driver enforcing, from a short steps file

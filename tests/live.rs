@@ -386,3 +386,13 @@ fn only_a_listed_key_answers_live() {
     assert_eq!(audit.matches("APPROVED").count() + audit.matches("DENIED").count(), 3, "nothing else was answered");
     assert!(out.contains("key files left: False"));
 }
+
+#[test]
+fn claude_typed_outside_the_launcher_live() {
+    // d28-live and d28b-live (findings F49): `claude --version` typed as the agent in a Command Prompt opened before
+    // enforcing, then the launcher. In d28-live the winget link's path was not yet declared, so claude was refused as
+    // undeclared; today it is refused as started outside the launcher. Either way refused, so live and replay agree.
+    // The other refusals are Windows' own programs in the agent's desktop session (F12).
+    assert_eq!(agree("d28-live", &[]), 18);
+    assert_eq!(agree("d28b-live", &[]), 10);
+}

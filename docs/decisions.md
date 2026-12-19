@@ -395,3 +395,27 @@ editing the policy.
 
 What it rules out: unsigned answers wherever `signers` is set, a signature that covers more than one answer, and a
 key file the agent's account can read.
+
+## D28. Claude started as the agent outside the launcher: say how to start it (2026-12-18)
+
+Claude typed in a terminal of the agent's, rather than started by `pedigree-run.exe`, is refused (D15): it runs as the
+agent, so it is in scope, but no agent tree accounts for it and only the launcher may start as the agent from outside
+one. Windows tells that terminal only "Access is denied", and the service's log said `<untracked> may not start
+claude`. Neither tells the person at the terminal what to do.
+
+- **The reason names the way in.** When a session root (`roots`, Claude) started as the agent from outside any tree
+  is refused at the edge, the reason is "claude must be started through the launcher, pedigree-run.exe". Other
+  programs started that way keep the old reason, and so does Claude started inside an agent tree (Claude starting
+  Claude).
+- **The service tells that desktop.** It runs as SYSTEM, so it can show a message box in the session of the process
+  that tried (`WTSSendMessage`), naming the launcher and its install path. It does not wait for the box, shows at most
+  one per session a minute, and skips session 0, which has no desktop. In audit mode nothing is refused, so nothing
+  is shown. The refusal itself does not change.
+
+Tested live in findings F49, which also added winget's `WinGet\Links\claude.exe` to the `claude` program's images:
+`claude` typed in a terminal runs that link, and the kernel reports its path.
+
+This changes what is said, not what is refused. It does nothing for Claude started by the human's own account: that
+is out of scope (D4), checked by nothing, and says nothing. A notice for that case would be a separate decision.
+
+What it rules out: a refusal of Claude outside the launcher that leaves its user guessing why.

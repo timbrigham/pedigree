@@ -816,3 +816,29 @@ pedigree's log shows no refusal of it.
 Not covered: Claude Code was not installed or signed in (that needs a person), no Claude session ran under the
 driver, and Windows Update was not run. The agent's SIDs matched the policy's only because the new VM is a copy of the
 test VM's image and shares its machine SID; a VM from another image needs its own in the policy.
+
+## F49. `claude` typed as the agent: refused as undeclared until the winget link was declared; now it says how to start
+
+Live on the test VM, 2026-12-19, Claude Code 2.1.345, enforcing. The agent was signed in over Remote Desktop and a
+Command Prompt was opened while the service was still on the audit policy; the service was then switched to the
+enforce policy, and `claude --version` typed in that prompt, by Claude through computer use. Service logs
+`traces/live-d28-live.log` and `traces/live-d28b-live.log`.
+
+- **The link, not the binary.** The first try was refused with `'C:\Users\agent\AppData\Local\Microsoft\WinGet\Links\
+  claude.exe' is not a declared program`. That path is winget's symbolic link to the Anthropic-signed binary in
+  `WinGet\Packages`, and the kernel reported the link's path as the image. The policy declared only the package path,
+  and said the link would never appear: in every earlier trace Claude Code started its own copies by the resolved
+  path. The link's path is now declared for the `claude` program; the Anthropic signer is still required, and the
+  service read it through the link.
+- **With the link declared,** the second try was refused with `claude must be started through the launcher,
+  pedigree-run.exe` (decisions D28), and the service logged `TOLD session 4`. A message box from pedigree appeared on
+  the agent's desktop, naming the launcher and its install path. The prompt itself showed only "Access is denied."
+  both times. Screenshot: `docs/media/outside-launcher-message.jpg`.
+- **The advice works.** `"C:\Program Files\pedigree\pedigree-run.exe" claude --version`, typed in the same prompt,
+  was allowed (`<untracked> -> pedigree-run`, then `pedigree-run -> claude`) and printed `2.1.345 (Claude Code)`.
+  Screenshot: `docs/media/outside-launcher-then-launcher.jpg`.
+- As in F12 and F29, Windows' own programs started in the agent's desktop session were refused while enforcing
+  (`backgroundTaskHost.exe`, `taskhostw.exe`, `svchost.exe -k UnistackSvcGroup`, Edge). Opening a new terminal while
+  enforcing was not tried.
+
+Afterwards the service was put back on the audit policy.

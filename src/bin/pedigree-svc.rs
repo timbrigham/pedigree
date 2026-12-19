@@ -302,6 +302,7 @@ mod win {
         eprintln!("connected to {PORT_NAME}");
 
         let mut msg: Box<Received> = unsafe { Box::new(std::mem::zeroed()) };
+        let mut told = Told::default();
         loop {
             let hr = unsafe { FilterGetMessage(port.0, &mut msg.filter, size_of::<Received>() as u32, null_mut()) };
             if hr != 0 {
@@ -374,6 +375,57 @@ mod win {
                     String::new()
                 };
                 println!("{v} pid {:>6}  {:<28} {cmd}{spoofed}{late}{asked}", start.pid, d.reason);
+            }
+            if engine.outside_launcher(&d) {
+                told.tell(h.creator_pid, &start.image);
+            }
+        }
+    }
+
+    /// Claude started as the agent from outside any tree, say typed in the agent's terminal, is refused, and Windows
+    /// tells that terminal only "Access is denied". So the service also puts a message box in the desktop session of
+    /// the process that tried, naming the launcher (decisions D28). Not waited for, and at most once a minute per
+    /// session, so a loop of retries cannot flood the desktop. Session 0, which has no desktop, is skipped.
+    #[derive(Default)]
+    struct Told(std::collections::HashMap<u32, std::time::Instant>);
+
+    impl Told {
+        fn tell(&mut self, creator_pid: u32, image: &str) {
+            use windows_sys::Win32::System::RemoteDesktop::{ProcessIdToSessionId, WTSSendMessageW, WTS_CURRENT_SERVER_HANDLE};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MB_OK};
+            let mut session = 0u32;
+            if unsafe { ProcessIdToSessionId(creator_pid, &mut session) } == 0 || session == 0 {
+                return;
+            }
+            let now = std::time::Instant::now();
+            if self.0.get(&session).is_some_and(|t| now.duration_since(*t).as_secs() < 60) {
+                return;
+            }
+            self.0.insert(session, now);
+            let title = wide("pedigree");
+            let text = wide(&format!(
+                "pedigree refused {image}.\r\n\r\nClaude runs under pedigree only when the launcher starts it. Start it with:\r\n\r\n    \"C:\\Program Files\\pedigree\\pedigree-run.exe\" claude\r\n\r\nwith the same options you would give claude."
+            ));
+            let mut response = 0;
+            // Lengths in bytes, without the terminating nul. bWait FALSE: the box is left up; nothing waits on it.
+            let ok = unsafe {
+                WTSSendMessageW(
+                    WTS_CURRENT_SERVER_HANDLE,
+                    session,
+                    title.as_ptr(),
+                    ((title.len() - 1) * 2) as u32,
+                    text.as_ptr(),
+                    ((text.len() - 1) * 2) as u32,
+                    MB_OK | MB_ICONWARNING,
+                    0,
+                    &mut response,
+                    0,
+                )
+            };
+            if ok == 0 {
+                eprintln!("WTSSendMessage to session {session} failed: {}", std::io::Error::last_os_error());
+            } else {
+                println!("TOLD session {session}: start Claude through pedigree-run.exe");
             }
         }
     }
