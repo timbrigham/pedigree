@@ -1,6 +1,6 @@
-# pedigree
+# Pedigree
 
-pedigree refuses programs that a coding agent starts on Windows, judging each by which program it is, which program
+Pedigree refuses programs that a coding agent starts on Windows, judging each by which program it is, which program
 started it and with which arguments, so a forbidden command is refused even when it is buried in a script. Below, one
 recorded run with Claude Code: a script's `ssh` and a `git push --force` were refused, and a `git push --prune` was put
 to a human, who allowed it once ([See it run](#see-it-run)).
@@ -19,7 +19,7 @@ to a human, who allowed it once ([See it run](#see-it-run)).
 - It does nothing about what an allowed program does without starting another one, such as PowerShell or Python
   sending data off the machine. See [What it does not protect against](#what-it-does-not-protect-against).
 
-Do not rely on pedigree to protect a machine. You can try its policy engine without a VM in a few minutes: see
+Do not rely on Pedigree to protect a machine. You can try its policy engine without a VM in a few minutes: see
 [Quick start](#quick-start). F numbers are entries in [docs/findings.md](docs/findings.md), and D numbers in
 [docs/decisions.md](docs/decisions.md).
 
@@ -37,7 +37,7 @@ clean, even though that exact command was denied in a pre tool use hook.
 Working out what had happened to my afternoon was harder still, because I had no audit log to look at. 
 Pedigree logs every decision it makes about the agent's processes.
 
-The pedigree tool works at the operating system instead, where each program the agent starts is a process start, 
+The Pedigree tool works at the operating system instead, where each program the agent starts is a process start, 
 however it was started. A kernel driver asks a policy service about every process
 start on the machine. For the agent's processes, the service checks which program it is, which program started it (its
 pedigree), and with which arguments, and refuses anything the policy does not allow.
@@ -51,25 +51,25 @@ launcher is installed where the agent cannot write, and it is the only program a
 
 ## Starting a session
 
-With the enforce policy, pedigree checks only the agent: processes in a tree the launcher started, and anything
+With the enforce policy, Pedigree checks only the agent: processes in a tree the launcher started, and anything
 running as the agent's account. So how Claude is started decides whether it is checked. (The draft policy, in audit
 mode, also treats PowerShell and the WinRM host as launchers, so that recordings made before the launcher existed
 still replay.)
 
-- **Claude run by your own account is not checked.** It is not the agent's, so with the enforce policy pedigree leaves
+- **Claude run by your own account is not checked.** It is not the agent's, so with the enforce policy Pedigree leaves
   it alone, and everything it starts under your account too (D4). Anything started as the agent's account is still
   checked, whoever started it.
 - **As the agent, start Claude through the launcher:** `"C:\Program Files\pedigree\pedigree-run.exe" claude`, with
   the options you would give `claude`. The launcher refuses the command-line options that turn off Claude Code's
   permission checks; its settings files can still turn them off (D16, D29).
-- **`claude` typed as the agent while enforcing is refused.** The terminal shows only "Access is denied", so pedigree
+- **`claude` typed as the agent while enforcing is refused.** The terminal shows only "Access is denied", so Pedigree
   also puts up a message box on that desktop naming the launcher (D28). Tested live: the message appeared, and the
   launcher command it gives then ran Claude from the same prompt (findings F49).
 - **The agent's own desktop does not work well while enforcing.** Windows' own helpers started as the agent are
   refused (F12, F29, F49). The scripted test runs do not work in it: they start the launcher as the agent from a
   scheduled task (`tools/run-on-vm.ps1`). A desktop for the agent to work in is not supported yet.
 
-![pedigree's message after claude was typed as the agent: start it with pedigree-run.exe](docs/media/outside-launcher-message.jpg)
+![Pedigree's message after claude was typed as the agent: start it with pedigree-run.exe](docs/media/outside-launcher-message.jpg)
 
 ## See it run
 
@@ -190,9 +190,9 @@ Claude Code's own sandbox does not run natively on Windows, and its
 [documentation](https://code.claude.com/docs/en/sandboxing) says it is not a security boundary. Anthropic's
 [sandbox-runtime](https://github.com/anthropic-experimental/sandbox-runtime) has an alpha Windows mode that controls
 files and network, not which programs run: it runs the agent as a separate account and blocks that account's
-network, which is the part pedigree leaves out. The two could be combined (not tested).
+network, which is the part Pedigree leaves out. The two could be combined (not tested).
 
-A VM, a container or WSL2 keeps the agent off the machine altogether. pedigree is for when the agent works on the
+A VM, a container or WSL2 keeps the agent off the machine altogether. Pedigree is for when the agent works on the
 Windows machine itself, with its Windows tools.
 
 On Windows the gap is wide: in the recordings, Claude Code's PowerShell tool hands the command over in an environment

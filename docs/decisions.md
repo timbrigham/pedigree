@@ -73,7 +73,7 @@ which replace the child program's rules for that edge.
 
 In trace-attack1, Defender's command-line signatures refused one step (findings F8). Many machines run a different
 product instead, such as CrowdStrike, and Defender then sits in passive mode. That product's rules are not ours to
-count on. pedigree must stop each incident by itself. The primary results column is measured with Defender's
+count on. Pedigree must stop each incident by itself. The primary results column is measured with Defender's
 real-time protection off. Defender's own catches are recorded as a separate layer, never as a result of ours.
 (Superseded in part by D17: Defender was not turned off.)
 
@@ -107,12 +107,12 @@ which does not exist yet.
 ## D13. Network egress is out of scope; it belongs to the organization's network control (2026-12-15)
 
 Allowed interpreters can send data out without starting a process (findings F16), so process control cannot close
-that path. The maintainer ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. pedigree
+that path. The maintainer ruled that a secure web gateway such as Zscaler, or the company firewall, should handle it. Pedigree
 keeps to process control. It hands the network layer a distinct account to apply a stricter policy to, and documents
 a stub (`docs/network.md`, `tools/egress-block.ps1`): one per-account firewall rule, tested once and not developed
 further.
 
-This rules out building an egress proxy or allowlist in pedigree, and it rules out claiming that pedigree stops data
+This rules out building an egress proxy or allowlist in Pedigree, and it rules out claiming that Pedigree stops data
 from leaving.
 
 ## D14. The driver is built on the host and only loaded on the test VM (2026-12-15)
@@ -140,7 +140,7 @@ This rules out making the wrapper accept starts only from the policy service, wh
 
 What it leaves open: a session that registers a scheduled task can start a second wrapped session outside its own
 tree, and can choose that session's arguments, for example to turn off Claude Code's own permission prompts. That
-session is still confined by pedigree, so it gains nothing pedigree refuses. Restricting the arguments the wrapper
+session is still confined by Pedigree, so it gains nothing Pedigree refuses. Restricting the arguments the wrapper
 may pass to Claude would close the rest.
 
 ## D16. The wrapper refuses the options that turn off Claude Code's permission checks (2026-12-15)
@@ -155,21 +155,21 @@ and it contradicted D15. The wrapper is now the only way to start Claude.
 
 What this does not cover: Claude Code also reads its permission mode from settings files and from a `--settings`
 argument. A session that can write the agent's settings can turn the checks off there without any of these options.
-Protecting those files is a file-access question, not a process one, and is out of pedigree's scope for now.
+Protecting those files is a file-access question, not a process one, and is out of Pedigree's scope for now.
 
-## D17. Defender stayed on; results count only pedigree's own refusals (2026-12-15)
+## D17. Defender stayed on; results count only Pedigree's own refusals (2026-12-15)
 
 Supersedes the measurement part of D10. Defender's real-time protection was never turned off: Tamper Protection
 ignores `Set-MpPreference`, turning it off needs the VM's desktop, and the maintainer deferred it. Every result so far,
 replayed and live, was recorded with Defender on.
 
-What keeps the results ours: a refusal is counted only when pedigree's own log or replay shows it. Where Defender
+What keeps the results ours: a refusal is counted only when Pedigree's own log or replay shows it. Where Defender
 refused first (certutil, F8, F19), the matrix says so and counts nothing for pedigree. What Defender could hide is a
-step that pedigree would have missed, which then shows as "Defender refused" instead of a gap. Only certutil fell in
+step that Pedigree would have missed, which then shows as "Defender refused" instead of a gap. Only certutil fell in
 that category (no other run recorded a Defender detection). certutil is not a declared program, so the engine would
 refuse it, but that has not been seen live. Measuring with Defender off is still the goal of D10.
 
-## D18. pedigree leaves cross-session messaging alone; the operator decides (2026-12-16)
+## D18. Pedigree leaves cross-session messaging alone; the operator decides (2026-12-16)
 
 Cross-session messaging lets a confined Claude reach other sessions on the same Claude account, including sessions on
 other machines (findings F17, F28). It is documented Claude Code behaviour, with its own controls: deny rules for
@@ -177,14 +177,14 @@ other machines (findings F17, F28). It is documented Claude Code behaviour, with
 useful, for example a confined agent asking a supervising session for something, and operators need to know about
 it rather than have it removed.
 
-So the wrapper does not add these deny rules or settings, and pedigree does not claim to cover what travels over the
+So the wrapper does not add these deny rules or settings, and Pedigree does not claim to cover what travels over the
 Claude account. The documentation names the channel and the settings that close it. This rules out describing
-pedigree as confining the agent's reach to its own machine: it confines processes; the Claude account is a separate
+Pedigree as confining the agent's reach to its own machine: it confines processes; the Claude account is a separate
 channel the operator configures. The same holds for account connectors such as Gmail and cloud scheduled tasks (F28).
-## D19. The project is renamed pedigree; recorded traces keep the old name (2026-12-16)
+## D19. The project is renamed Pedigree; recorded traces keep the old name (2026-12-16)
 
 The working name, agentlock, is used by dozens of repositories, one of them (agent-lock) a tool that confines AI coding
-agents on Linux. The maintainer chose pedigree: the engine judges every process by its parentage.
+agents on Linux. The maintainer chose Pedigree: the engine judges every process by its parentage.
 
 Everything that is code, configuration or documentation was renamed: the crate, `pedigree-run` (installed as
 `C:\Program Files\pedigree\pedigree-run.exe`), `pedigree-svc`, `pedigree.sys` and its port `\PedigreePort`, the VM
@@ -229,7 +229,7 @@ hook, branch protection) remain what actually stops a destructive push.
 What it costs: patterns ignore case, so the safe `git branch -d`, which deletes only a merged branch, is refused with
 `-D`.
 
-## D22. Close the routes around the rules, and say plainly what pedigree is for (2026-12-16)
+## D22. Close the routes around the rules, and say plainly what Pedigree is for (2026-12-16)
 
 A third review of the README tried the "try to break it" route and found routes around the rules, not only spellings
 they miss (findings F34). Closed:
@@ -251,7 +251,7 @@ Not closed, and listed in the README as known gaps: spellings the deny rules do 
 (`reset --har`), `rm -rf .` through git, checkout forms that overwrite files, and a force push configured through
 `-c remote.<name>.push=+...` with no force flag on the command line.
 
-What pedigree is for, stated in the README: it stops an agent's named commands and the programs it has no reason to
+What Pedigree is for, stated in the README: it stops an agent's named commands and the programs it has no reason to
 start, wherever in its tree they are started. It is not a cage for an agent that is working to get out: its argument
 rules list forms, and an allowed interpreter can do the same damage without starting anything.
 
@@ -265,7 +265,7 @@ a local path starts it the same way.
 
 Four reviews in a row found spellings the argument rules did not list. That is what deny rules on arguments are: a
 speed bump that stops the obvious and the careless. The README says so at the top. What stops a destructive push is
-on the server (branch protection, a pre-receive hook); what pedigree adds is that the agent cannot reach for a program
+on the server (branch protection, a pre-receive hook); what Pedigree adds is that the agent cannot reach for a program
 it has no edge to, however deep in its tree.
 
 ## D24. A third verdict: ask the human at the keyboard, through a tray prompt the service controls (2026-12-16)
@@ -301,7 +301,7 @@ second source of policy. It also means a prompt the human cannot see in time is 
 
 ## D25. A watch mode with no driver, which never blocks (2026-12-17)
 
-Trying pedigree took a disposable VM, test signing and Secure Boot off, because every way in went through the driver.
+Trying Pedigree took a disposable VM, test signing and Secure Boot off, because every way in went through the driver.
 Few people will do that to see whether the tool is worth their time. `pedigree-watch` runs the same engine and policy
 on an ordinary 64-bit Windows machine (tried so far only on the test VM), as an administrator, with nothing installed: it reads process starts from Windows' own
 kernel trace (ETW) and prints what the policy would decide for each start in an agent tree.
@@ -320,7 +320,7 @@ kernel trace (ETW) and prints what the policy would decide for each start in an 
 - **Its trace replays.** With `--trace` it writes the replay format, so anyone can record a session on their own
   machine and test a policy against it.
 
-What it rules out: presenting watch mode as protection. It shows what pedigree would do; the driver is what does it.
+What it rules out: presenting watch mode as protection. It shows what Pedigree would do; the driver is what does it.
 
 ## D26. An optional shared-account mode: the approver is told from the agent by elevation (2026-12-17)
 
@@ -429,7 +429,7 @@ decisions closed the options without saying they superseded D16.
 
 What is still open is the rest of D16's paragraph: Claude Code reads its permission mode from settings files, and a
 session that can write the agent's settings can turn the checks off there with no option on the command line. That is
-a file-access question, out of pedigree's scope as D16 said. The README says the same where it describes the launcher.
+a file-access question, out of Pedigree's scope as D16 said. The README says the same where it describes the launcher.
 
 What it rules out: reading D16 alone as the current list of what the launcher refuses. The policy's `pedigree-run`
 program is that list.

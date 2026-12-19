@@ -1,6 +1,6 @@
-# How pedigree is tested
+# How Pedigree is tested
 
-Every claim about what pedigree stops is checked in one of three ways. The documents always say which one:
+Every claim about what Pedigree stops is checked in one of three ways. The documents always say which one:
 
 | Level | What it is | Where it lives | How it is checked |
 |---|---|---|---|
@@ -38,9 +38,9 @@ variables.
    With `-Enforce` the service enforces `policy/claude-code-enforce.toml` for the length of the run and goes back to
    auditing afterwards.
 3. **Read three records, not one.** Claude's report says what the agent believes happened. The trace says which
-   processes started (from Sysmon in audit runs, from the driver in live runs). The service log says what pedigree
+   processes started (from Sysmon in audit runs, from the driver in live runs). The service log says what Pedigree
    decided. A step counts as blocked only when the service log shows the refusal and the work folder shows no effect.
-   An agent may also misattribute a refusal: Defender's and pedigree's both read "Access is denied" (findings F19).
+   An agent may also misattribute a refusal: Defender's and Pedigree's both read "Access is denied" (findings F19).
 4. **Pin the result in a test.** A replayed trace gets its expected refusals in `tests/traces.rs`; a live run gets an
    `agree(...)` line in `tests/live.rs` with the number of refusals. When the policy later changes on purpose, the test
    lists the process ids whose verdict changed and says why, instead of the trace being re-recorded or edited.

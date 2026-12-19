@@ -156,7 +156,7 @@ The Task Scheduler operational log is on (the Logging step), so a task's start o
   fixed address, so the step has to run after that boot; after a second restart the address held. After that restart
   Windows showed the network as Public. The VM's WinRM rule for Public networks admits only the local subnet
   (`LocalSubnet`), which includes the host's end, and its Remote Desktop rules apply to every profile.
-- pedigree's driver and service do not start at boot: the driver is demand-start and the `pedigree-svc` task has no
+- Pedigree's driver and service do not start at boot: the driver is demand-start and the `pedigree-svc` task has no
   trigger (only the tray app starts by itself, when an approver signs in). After the VM restarts, load the driver
   (`fltmc load pedigree`) and start the task (`Start-ScheduledTask pedigree-svc`). Until then nothing is checked.
 - Claude Code with Remote Control enabled can message other Claude sessions on the same account. Treat anything it
