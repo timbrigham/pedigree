@@ -1,0 +1,6 @@
+agents: S-1-5-21-3207950906-1600682374-168516707-1003
+approvers: S-1-5-21-3207950906-1600682374-168516707-1004
+connected to \PedigreePort
+ask pipe: listening on \\.\pipe\pedigree-ask
+DENY  pid  17312  'C:\Windows\system32\wsmprovhost.exe' is not a declared program C:\Windows\system32\wsmprovhost.exe -Embedding
+^C

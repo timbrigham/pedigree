@@ -7,7 +7,7 @@ use pedigree::{recorded_line, Engine, Event, Policy, Verdict};
 use std::collections::BTreeSet;
 
 fn draft() -> Policy {
-    Policy::from_toml(&std::fs::read_to_string("policy/claude-code-draft.toml").unwrap()).unwrap()
+    pedigree::recorded_policy(&std::fs::read_to_string("policy/claude-code-draft.toml").unwrap()).unwrap()
 }
 
 /// Pids the watcher reported as refused: DENY or ASK.

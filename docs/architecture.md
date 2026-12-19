@@ -33,7 +33,9 @@ and the policy service behind the driver.
    - Otherwise, if the parent's image matches `wrapper`, the parent is `<wrapper>`.
    - Otherwise it is `<untracked>`.
 2. **Scope.** Out of scope, and none of our business, unless the parent is tracked, the parent is the wrapper, or the
-   new process carries one of `agent_sids`. Lineage or identity: either is enough.
+   new process carries one of `agent_sids`. Lineage or identity: either is enough. The shipped policy names the agents
+   by local group instead (`agent_accounts = ["pedigree-agents"]`), which the service looks up when it starts and adds
+   to `agent_sids` (D30), so any member of the group is in scope from its next sign-in.
 3. **Match the child.** Its image path is matched against each program's `image` globs, first match wins. No match:
    denied as "not a declared program".
 4. **Check the edge.** May this parent start this child?

@@ -2,7 +2,7 @@
 //! as a cascade and not decided. The exception is a wrapper image refused as an outsider, whose children the engine
 //! treats as new trees.
 
-use pedigree::{Engine, Event, Outcome, Policy, Replay, Start, Verdict};
+use pedigree::{Engine, Event, Outcome, Replay, Start, Verdict};
 
 const AGENT_SID: &str = "S-1-5-21-3207950906-1600682374-168516707-1002";
 const SVCHOST: &str = r"C:\Windows\System32\svchost.exe";
@@ -14,7 +14,7 @@ const CURL: &str = r"C:\Windows\System32\curl.exe";
 fn replay() -> Replay {
     let text = std::fs::read_to_string("policy/claude-code-draft.toml").unwrap();
     let text = text.replace("mode = \"audit\"", "mode = \"enforce\"");
-    Replay::new(Engine::new(Policy::from_toml(&text).unwrap()))
+    Replay::new(Engine::new(pedigree::recorded_policy(&text).unwrap()))
 }
 
 fn start(pid: u32, ppid: u32, parent_image: &str, image: &str, cmd: &str) -> Event {

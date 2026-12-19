@@ -56,11 +56,11 @@ try {
         Remove-Item $log -ErrorAction SilentlyContinue
         Start-ScheduledTask pedigree-svc
         $until = (Get-Date).AddSeconds(20)
-        while (-not ((Test-Path $log) -and (Get-Content $log -TotalCount 1) -like 'connected to*')) {
+        while (-not ((Test-Path $log) -and (Select-String -Path $log -Pattern '^connected to' -Quiet))) {
             if ((Get-Date) -gt $until) { throw "pedigree-svc did not connect: $(Get-Content $log -Raw -ErrorAction SilentlyContinue)" }
             Start-Sleep -Milliseconds 300
         }
-        "$log`: $(Get-Content $log -TotalCount 1)"
+        "$log`: $((Get-Content $log -TotalCount 3) -join ' | ')"
     }
 } finally {
     Remove-PSSession $s

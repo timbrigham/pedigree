@@ -27,7 +27,7 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use pedigree::os::{image_of, sid_string, signer_of, sids_of, wide, Paths};
+    use pedigree::os::{account_sids, image_of, sid_string, signer_of, sids_of, wide, Paths};
     use pedigree::policy::Mode;
     use pedigree::{glob, Engine, Event, Policy, Start, Verdict};
     use std::collections::HashMap;
@@ -206,6 +206,10 @@ mod win {
         });
         let [policy_path] = args.as_slice() else { usage() };
         let mut policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+            eprintln!("policy: {e}");
+            std::process::exit(2);
+        });
+        policy.resolve_accounts(&account_sids).unwrap_or_else(|e| {
             eprintln!("policy: {e}");
             std::process::exit(2);
         });

@@ -3,13 +3,13 @@
 //!
 //! Children of a refused start are cascades and are not counted: enforcement would have prevented them.
 
-use pedigree::{recorded_line, Engine, Event, Outcome, Policy, Replay, Verdict};
+use pedigree::{recorded_line, Engine, Event, Outcome, Replay, Verdict};
 
 /// Replay `trace` and return (command line, reason) for every denied start.
 fn denials(trace: &str) -> Vec<(String, String)> {
     let text = std::fs::read_to_string("policy/claude-code-draft.toml").unwrap();
     let text = text.replace("mode = \"audit\"", "mode = \"enforce\"");
-    let mut replay = Replay::new(Engine::new(Policy::from_toml(&text).unwrap()));
+    let mut replay = Replay::new(Engine::new(pedigree::recorded_policy(&text).unwrap()));
     let mut out = Vec::new();
     for line in std::fs::read_to_string(trace).unwrap().lines() {
         let line = line.trim().trim_start_matches('\u{feff}');

@@ -29,6 +29,11 @@ pub struct Policy {
     /// tracked parent started it, e.g. a scheduled task or service started as the agent.
     #[serde(default)]
     pub agent_sids: Vec<String>,
+    /// Names of local users or groups whose processes are the agent's, such as `pedigree-agents` (decisions D30). Each
+    /// machine looks them up when the service loads the policy (`resolve_accounts`) and adds their SIDs to `agent_sids`, so
+    /// one policy file works on any machine that has the group.
+    #[serde(default)]
+    pub agent_accounts: Vec<String>,
     /// Program ids that may start in scope with no tracked parent. Empty means such starts are denied.
     #[serde(default)]
     pub orphans: Vec<String>,
@@ -50,6 +55,10 @@ pub struct AskSettings {
     /// SIDs (user or group) whose tray app may answer. Empty means no one can approve, so every ask is a refusal.
     #[serde(default)]
     pub approvers: Vec<String>,
+    /// Names of local users or groups whose tray app may answer, such as `pedigree-approvers` (decisions D30). Looked
+    /// up like `agent_accounts`, and their SIDs added to `approvers`.
+    #[serde(default)]
+    pub approver_accounts: Vec<String>,
     /// Longest window an approval may cover, in minutes. 0 means only "allow once" is offered.
     #[serde(default)]
     pub max_window_minutes: u32,
@@ -89,6 +98,7 @@ impl Default for AskSettings {
     fn default() -> Self {
         AskSettings {
             approvers: Vec::new(),
+            approver_accounts: Vec::new(),
             max_window_minutes: 0,
             prompt_seconds: default_prompt_seconds(),
             max_pending: default_max_pending(),
@@ -267,6 +277,27 @@ impl Policy {
         Self::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))
     }
 
+    /// Turn `agent_accounts` and `[ask] approver_accounts` into SIDs with `lookup` and add them to `agent_sids` and
+    /// `approvers` (decisions D30). The service and pedigree-watch look names up on their own machine
+    /// (`os::account_sids`); replays of recorded traces use the recording machine's accounts
+    /// (`replay::recorded_accounts`). A name the lookup cannot find is an error, not an empty list: a missing group
+    /// would otherwise leave nobody covered without a word.
+    pub fn resolve_accounts(&mut self, lookup: &dyn Fn(&str) -> Result<Vec<String>, String>) -> Result<(), String> {
+        fn add(names: &[String], to: &mut Vec<String>, lookup: &dyn Fn(&str) -> Result<Vec<String>, String>, key: &str) -> Result<(), String> {
+            for name in names {
+                for sid in lookup(name).map_err(|e| format!("{key}: {name:?}: {e}"))? {
+                    if !to.iter().any(|s| s.eq_ignore_ascii_case(&sid)) {
+                        to.push(sid);
+                    }
+                }
+            }
+            Ok(())
+        }
+        add(&self.agent_accounts.clone(), &mut self.agent_sids, lookup, "agent_accounts")?;
+        add(&self.ask.approver_accounts.clone(), &mut self.ask.approvers, lookup, "[ask] approver_accounts")?;
+        self.validate()
+    }
+
     pub fn program(&self, id: &str) -> Option<&Program> {
         self.programs.iter().find(|p| p.id == id)
     }
@@ -314,8 +345,11 @@ impl Policy {
             }
         }
         if self.ask.shared_account {
-            if self.ask.approvers.is_empty() {
+            if self.ask.approvers.is_empty() && self.ask.approver_accounts.is_empty() {
                 return Err("[ask] shared_account needs approvers".into());
+            }
+            if let Some(n) = self.agent_accounts.iter().find(|n| self.ask.approver_accounts.iter().any(|a| a.eq_ignore_ascii_case(n))) {
+                return Err(format!("[ask] shared_account: {n} is both an approver account and in agent_accounts"));
             }
             // An approver's SID in agent_sids would put the human's own programs in scope, and refuse their pipe.
             if let Some(s) = self.agent_sids.iter().find(|s| self.ask.approvers.iter().any(|a| a.eq_ignore_ascii_case(s))) {

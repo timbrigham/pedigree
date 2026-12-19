@@ -14,4 +14,4 @@ pub mod replay;
 
 pub use engine::{AskKey, Decision, Engine, Event, Start, Verdict};
 pub use policy::Policy;
-pub use replay::{recorded_line, Outcome, Replay};
+pub use replay::{recorded_accounts, recorded_line, recorded_policy, Outcome, Replay};

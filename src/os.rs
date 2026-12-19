@@ -3,7 +3,7 @@
 
 use std::ffi::c_void;
 use std::ptr::{null, null_mut};
-use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, HANDLE};
 use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows_sys::Win32::Security::Cryptography::{CertGetNameStringW, CERT_NAME_SIMPLE_DISPLAY_TYPE};
 use windows_sys::Win32::Security::WinTrust::{
@@ -11,7 +11,7 @@ use windows_sys::Win32::Security::WinTrust::{
     WINTRUST_DATA, WINTRUST_DATA_0, WINTRUST_FILE_INFO, WTD_CHOICE_FILE, WTD_REVOKE_NONE, WTD_STATEACTION_CLOSE,
     WTD_STATEACTION_VERIFY, WTD_UI_NONE,
 };
-use windows_sys::Win32::Security::{GetTokenInformation, TokenGroups, TokenUser, SID_AND_ATTRIBUTES, TOKEN_GROUPS, TOKEN_QUERY, TOKEN_USER};
+use windows_sys::Win32::Security::{GetTokenInformation, LookupAccountNameW, TokenGroups, TokenUser, SID_AND_ATTRIBUTES, TOKEN_GROUPS, TOKEN_QUERY, TOKEN_USER};
 use windows_sys::Win32::Storage::FileSystem::{GetLongPathNameW, QueryDosDeviceW};
 use windows_sys::Win32::System::Threading::{OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
 
@@ -39,6 +39,26 @@ pub fn image_of(pid: u32) -> Option<String> {
     let mut len = buf.len() as u32;
     let ok = unsafe { QueryFullProcessImageNameW(p.0, 0, buf.as_mut_ptr(), &mut len) };
     (ok != 0).then(|| String::from_utf16_lossy(&buf[..len as usize]))
+}
+
+/// The SID of a local user or group on this machine, by name (decisions D30). One name gives one SID; a group's
+/// members carry it on their tokens once they sign in after being added.
+pub fn account_sids(name: &str) -> Result<Vec<String>, String> {
+    let wname = wide(name);
+    let (mut sid_len, mut dom_len, mut kind) = (0u32, 0u32, 0);
+    unsafe { LookupAccountNameW(null(), wname.as_ptr(), null_mut(), &mut sid_len, null_mut(), &mut dom_len, &mut kind) };
+    if sid_len == 0 {
+        return Err(format!("no such user or group on this machine (error {})", unsafe { GetLastError() }));
+    }
+    let mut sid = vec![0u64; (sid_len as usize).div_ceil(8)]; // u64 for alignment
+    let mut dom = vec![0u16; dom_len as usize];
+    let ok = unsafe {
+        LookupAccountNameW(null(), wname.as_ptr(), sid.as_mut_ptr() as _, &mut sid_len, dom.as_mut_ptr(), &mut dom_len, &mut kind)
+    };
+    if ok == 0 {
+        return Err(format!("lookup failed (error {})", unsafe { GetLastError() }));
+    }
+    sid_string(sid.as_mut_ptr() as _).map(|s| vec![s]).ok_or_else(|| "SID could not be written as text".into())
 }
 
 pub fn sid_string(sid: *mut c_void) -> Option<String> {

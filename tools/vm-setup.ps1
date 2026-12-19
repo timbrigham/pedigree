@@ -37,8 +37,8 @@
   Path to pedigree-tray.exe, built on the host with `cargo build --release`. Needed by the Tray step.
 
 .PARAMETER Approvers
-  Local accounts that answer ask prompts (decisions D24): the Tray step starts the tray app when one of them signs in.
-  They must also be in the policy's [ask] approvers, by SID.
+  Local accounts that answer ask prompts (decisions D24): the Accounts step puts them in the pedigree-approvers group,
+  which the policy names (decisions D30), and the Tray step starts the tray app when one of them signs in.
 #>
 param(
     # FixedAddress is not in the default list: it needs the second adapter that tools/vm-network.ps1 adds from the host,
@@ -76,20 +76,35 @@ function Get-GitHubAsset([string]$Repo, [string]$Pattern) {
     $rel.assets | Where-Object name -match $Pattern | Select-Object -First 1
 }
 
-# The agent account: a standard user, never an administrator, in a group the policy can target.
+# The agent account: a standard user, never an administrator, in the group the policy names (pedigree-agents), and
+# the approvers in pedigree-approvers (decisions D30). The service looks both names up when it starts, so the policy
+# holds no machine's SIDs. Before D30 the agents' group was called AgentClaude: renaming it keeps its SID.
 function Invoke-Accounts {
     if (-not (Get-LocalUser agent -ErrorAction SilentlyContinue)) {
         if (-not $AgentPassword) { throw 'Accounts step needs -AgentPassword' }
         New-LocalUser -Name agent -Password $AgentPassword -FullName 'Claude agent' -Description 'Low-privilege account for Claude Code' -PasswordNeverExpires -AccountNeverExpires | Out-Null
     }
-    if (-not (Get-LocalGroup AgentClaude -ErrorAction SilentlyContinue)) {
-        New-LocalGroup -Name AgentClaude -Description 'Accounts running Claude under pedigree' | Out-Null
+    if (-not (Get-LocalGroup pedigree-agents -ErrorAction SilentlyContinue)) {
+        if (Get-LocalGroup AgentClaude -ErrorAction SilentlyContinue) {
+            Rename-LocalGroup -Name AgentClaude -NewName pedigree-agents
+        } else {
+            New-LocalGroup -Name pedigree-agents -Description 'Accounts Pedigree checks as the agent' | Out-Null
+        }
     }
-    foreach ($g in 'Users', 'AgentClaude', 'Remote Management Users', 'Remote Desktop Users') {
+    foreach ($g in 'Users', 'pedigree-agents', 'Remote Management Users', 'Remote Desktop Users') {
         Add-LocalGroupMember -Group $g -Member agent -ErrorAction SilentlyContinue
     }
     if ((Get-LocalGroupMember Administrators).Name -match '\\agent$') { throw 'agent must not be an administrator' }
-    Write-Host "agent SID: $((Get-LocalUser agent).SID)   AgentClaude SID: $((Get-LocalGroup AgentClaude).SID)"
+    if (-not (Get-LocalGroup pedigree-approvers -ErrorAction SilentlyContinue)) {
+        New-LocalGroup -Name pedigree-approvers -Description 'Accounts that may answer Pedigree prompts' | Out-Null
+    }
+    foreach ($a in $Approvers) {
+        if ($a -eq 'agent') { throw 'the agent must never be an approver' }
+        Add-LocalGroupMember -Group pedigree-approvers -Member $a -ErrorAction SilentlyContinue
+    }
+    Write-Host "pedigree-agents: $((Get-LocalGroupMember pedigree-agents).Name -join ', ')"
+    Write-Host "pedigree-approvers: $((Get-LocalGroupMember pedigree-approvers).Name -join ', ')"
+    Write-Host 'Members count from their next sign-in.'
 }
 
 # AppLocker needs the Application Identity service. It is a protected service: set it with sc.exe, elevated.

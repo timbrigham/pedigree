@@ -11,7 +11,8 @@ A policy is a TOML file. Unknown keys are an error. Every key below is checked b
 | `mode` | `"enforce"` or `"audit"` | `"enforce"` | In audit mode a deny is reported as `AUDIT` and the start goes ahead |
 | `wrapper` | list of path globs | `[]` | Images of the launcher. A process the wrapper starts is the root of an agent tree |
 | `roots` | list of program ids | `[]` | Programs the wrapper may start. If a program declared with the wrapper's image has an edge to the root, that edge's argument rules apply even when the wrapper itself is not tracked (D22) |
-| `agent_sids` | list of SIDs | `[]` | User or group SIDs of the agent account. A process carrying one is in scope even with no tracked parent |
+| `agent_sids` | list of SIDs | `[]` | User or group SIDs of the agent account. A process carrying one is in scope even with no tracked parent. A SID belongs to one machine: prefer `agent_accounts` |
+| `agent_accounts` | list of names | `[]` | Local users or groups whose processes are the agent's, such as `pedigree-agents` (D30). The service looks each name up on its own machine when it starts and adds the SIDs to `agent_sids`; it will not start if a name is missing. A member counts from the next time it signs in. Replaying a recorded trace does no lookup: it uses a fixed table of the test VM accounts the policy listed by SID before D30 (`recorded_accounts`) |
 | `orphans` | list of program ids | `[]` | Programs that may start in scope with no tracked parent. Empty means such starts are denied. A root refused this way is refused with a reason that names the launcher, and the service tells the desktop session that tried (D28) |
 | `anywhere` | list of program ids | `[]` | Programs any in-scope process may start (the console host) |
 | `program` | array of tables | `[]` | The programs; see below |
@@ -75,7 +76,8 @@ write, and the service enforces it; the tray app that shows the prompt cannot ch
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `approvers` | list of SIDs | `[]` | Users or groups whose tray app may answer. Never the agent's account. Empty means no one can approve, so every ask is a refusal |
+| `approvers` | list of SIDs | `[]` | Users or groups whose tray app may answer. Never the agent's account. Empty (with `approver_accounts` empty too) means no one can approve, so every ask is a refusal |
+| `approver_accounts` | list of names | `[]` | Local users or groups whose tray app may answer, such as `pedigree-approvers` (D30). Looked up like `agent_accounts`, and the SIDs added to `approvers` |
 | `max_window_minutes` | integer | `0` | Longest an approval may cover. `0` offers only "allow once" |
 | `prompt_seconds` | integer | `120` | How long the tray prompt stays on screen and can be answered. When it lapses, the prompt closes and the start stays refused |
 | `max_pending` | integer | `3` | Most prompts waiting at once. Beyond this a new ask is refused without a prompt |
@@ -96,7 +98,7 @@ profile = "example"
 mode = "audit"
 wrapper = ['C:\Program Files\pedigree\pedigree-run.exe']
 roots = ["claude"]
-agent_sids = ["S-1-5-21-...-1003"]
+agent_accounts = ["pedigree-agents"]
 anywhere = ["conhost"]
 
 [[program]]

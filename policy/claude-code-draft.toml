@@ -28,10 +28,11 @@ wrapper = [
 ]
 roots = ["claude"]
 
-# The agent account's SID and its group's SID. A process running as these is in scope even if no tracked parent
-# started it, which covers a scheduled task or a service started as the agent. Replace with the VM's real SIDs.
-# VM WINDEV2407EVAL: the agent user, then the AgentClaude group.
-agent_sids = ["S-1-5-21-3207950906-1600682374-168516707-1002", "S-1-5-21-3207950906-1600682374-168516707-1003"]
+# The agent's accounts, by local group (D30): a process running as a member is in scope even if no tracked parent
+# started it, which covers a scheduled task or a service started as the agent. Each machine looks the name up when
+# the service starts, and the service will not start if the group is missing. tools/vm-setup.ps1 creates it; add an
+# agent account with Add-LocalGroupMember pedigree-agents <account>, and it counts from its next sign-in.
+agent_accounts = ["pedigree-agents"]
 
 # Programs allowed to start as the agent with no tracked parent. Only the wrapper: started by the task scheduler or a
 # service as the agent, it is the one sanctioned entry point. Anything else started as the agent from outside the
@@ -42,10 +43,10 @@ orphans = ["pedigree-run"]
 anywhere = ["conhost"]
 
 # Who may answer an ask rule's prompt, and how (D24; docs/policy-reference.md). Enforced by the service; the tray app
-# cannot change any of it. Never the agent's account: the service refuses its SIDs even if listed here.
-# VM WINDEV2407EVAL: the two human accounts, TimAsAdmin and User. Replace with the approvers' real SIDs.
+# cannot change any of it. Never the agent's account: the service refuses its SIDs even if listed here. Approvers are
+# the members of a local group (D30), created by tools/vm-setup.ps1 like pedigree-agents.
 [ask]
-approvers = ["S-1-5-21-3207950906-1600682374-168516707-1001", "S-1-5-21-3207950906-1600682374-168516707-1000"]
+approver_accounts = ["pedigree-approvers"]
 max_window_minutes = 15
 prompt_seconds = 120
 max_pending = 3

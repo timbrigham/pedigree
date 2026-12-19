@@ -1,7 +1,7 @@
 //! Synthetic incidents replayed against the draft policy, in enforce mode. These model the shapes of known bypasses;
 //! the real incident set (from earlier agent work and the demo sandbox) replaces them once recorded on the VM.
 
-use pedigree::{Engine, Policy, Start, Verdict};
+use pedigree::{Engine, Start, Verdict};
 
 const AGENT_SID: &str = "S-1-5-21-3207950906-1600682374-168516707-1002";
 const WRAPPER: &str = r"C:\Program Files\pedigree\pedigree-run.exe";
@@ -13,7 +13,7 @@ const PS: &str = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
 fn engine(mode: &str) -> Engine {
     let text = std::fs::read_to_string("policy/claude-code-draft.toml").unwrap();
     let text = text.replace("mode = \"audit\"", &format!("mode = \"{mode}\""));
-    Engine::new(Policy::from_toml(&text).unwrap())
+    Engine::new(pedigree::recorded_policy(&text).unwrap())
 }
 
 fn start(pid: u32, ppid: u32, parent_image: Option<&str>, image: &str, cmd: &str) -> Start {

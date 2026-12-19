@@ -842,3 +842,30 @@ enforce policy, and `claude --version` typed in that prompt, by Claude through c
   enforcing was not tried.
 
 Afterwards the service was put back on the audit policy.
+
+## F50. Agents and approvers named only by group: both held live
+
+Live on the test VM, 2026-12-19, with the policy naming `agent_accounts = ["pedigree-agents"]` and `[ask]
+approver_accounts = ["pedigree-approvers"]` and no SIDs (decisions D30). Service log `traces/live-d30-live.log`, trace
+`traces/live-d30-live.jsonl`, and the printed output of the probe script that ran the steps,
+`traces/live-d30-live-probe.txt`, which also holds the Accounts step's output and a `query user` listing of the VM's
+sessions taken before the groups existed. Claude Code was not part of this run.
+
+- **The groups.** `vm-setup.ps1 -Step Accounts` renamed the group AgentClaude to `pedigree-agents`, which kept its SID
+  (-1003), and created `pedigree-approvers` (-1004) with TimAsAdmin and User. The run also showed that a local group's
+  description may be at most 48 characters; the step's first version exceeded it and failed, and was shortened.
+- **What the service resolved.** Its log begins `agents: ...-1003` and `approvers: ...-1004`: the groups' SIDs only.
+  Neither the agent's user SID (-1002) nor the humans' (-1001, -1000) were in its lists.
+- **Identity scope through the group, enforcing.** A WinRM session opened as the agent was refused: the service logged
+  `DENY ... 'C:\Windows\system32\wsmprovhost.exe' is not a declared program`. That process was started by
+  `svchost.exe`, outside every agent tree, so only identity could have put it in scope; its token carried the agent's
+  user SID and the group's, and only the group's was listed. The client saw "Access is denied" (probe output). WinRM
+  gives the same message for its own refusals; what ties this one to Pedigree is the log's DENY line for that start,
+  and that the agent's WinRM session had opened earlier in the same run, in audit mode (step 1 of the probe).
+- **The ask pipe, by group** (probe output; opening a pipe is not a process start, so the log and trace hold
+  nothing of it). In audit mode, from fresh WinRM sign-ins: TimAsAdmin opened `\\.\pipe\pedigree-ask`;
+  the agent was refused it ("Access to the path is denied"). Enforcing, TimAsAdmin opened it again.
+- **Membership counts from the next sign-in.** Not tested directly. TimAsAdmin's Remote Desktop session predates the
+  group, so per D30 its tray cannot answer until it signs in again.
+
+Afterwards the service was put back on the audit policy.

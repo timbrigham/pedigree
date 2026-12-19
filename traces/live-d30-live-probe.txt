@@ -1,0 +1,30 @@
+Output of the probe script for d30-live (findings F50), run from the host on 2026-12-19, copied as printed.
+Each "pipe" line comes from a WinRM session on the VM opening \\.\pipe\pedigree-ask as that account.
+
+--- 1. audit mode: who may open the ask pipe (fresh sign-ins, so the new groups are on the tokens)
+windev2407eval\timasadmin: pipe opened
+windev2407eval\agent: pipe refused: Access to the path is denied.
+--- 2. enforce mode: a process started as the agent, outside any agent tree
+service on C:\pedigree\driver\enforce.toml, logging to C:\pedigree\live-d30-live.log
+agent remote session: refused: Connecting to remote server 192.168.250.10 failed with the following error message : Access is denied. For more information, see the about_Remote_Troubleshooting Help topic.
+windev2407eval\timasadmin: pipe opened
+service on C:\pedigree\driver\claude-code-draft.toml, logging to C:\pedigree\live-audit.log
+
+Before the probe, the same day, from the host over WinRM (output as printed):
+
+query user on the VM, earlier on 2026-12-19, before the groups existed:
+ USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+ user                                      1  Disc        17:28  12/18/2026 9:36 AM
+ timasadmin            rdp-tcp#0           2  Active      17:23  12/18/2026 9:56 AM
+
+vm-setup.ps1 -Step Accounts, first version:
+before: AgentClaude=S-1-5-21-3207950906-1600682374-168516707-1003
+Cannot validate argument on parameter 'Description'. The character length of the 51 argument is too long. Shorten the
+character length of the argument so it is fewer than or equal to "48" characters, and then try the command again.
+
+vm-setup.ps1 -Step Accounts, with the descriptions shortened:
+=== Accounts
+pedigree-agents: WINDEV2407EVAL\agent
+pedigree-approvers: WINDEV2407EVAL\TimAsAdmin, WINDEV2407EVAL\User
+Members count from their next sign-in.
+after: pedigree-agents=S-1-5-21-3207950906-1600682374-168516707-1003  pedigree-approvers=S-1-5-21-3207950906-1600682374-168516707-1004

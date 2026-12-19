@@ -16,6 +16,30 @@ pub fn recorded_line(line: &str) -> String {
         .replace("agentlock-run", "pedigree-run")
 }
 
+/// Account lookup for replaying recorded traces (decisions D30). Every trace in this repository was recorded on the
+/// test VM (WINDEV2407EVAL), whose processes carry that machine's SIDs, so the policy's account names are resolved to
+/// the accounts they stood for there, not on the machine doing the replay: `pedigree-agents` to the agent user (-1002)
+/// and its group (-1003, called AgentClaude before D30), `pedigree-approvers` to the two human accounts, TimAsAdmin
+/// (-1001) and User (-1000).
+pub fn recorded_accounts(name: &str) -> Result<Vec<String>, String> {
+    const VM: &str = "S-1-5-21-3207950906-1600682374-168516707";
+    let rids: &[u32] = match name.to_ascii_lowercase().as_str() {
+        "pedigree-agents" => &[1002, 1003],
+        "pedigree-approvers" => &[1001, 1000],
+        _ => return Err("not an account on the test VM the traces were recorded on".into()),
+    };
+    Ok(rids.iter().map(|r| format!("{VM}-{r}")).collect())
+}
+
+/// A policy loaded and its account names resolved with `recorded_accounts`, the SIDs the policy listed on the test VM
+/// before D30. For traces recorded since, whose service resolved the groups to their own SIDs, this still decides the
+/// same, because an agent's token carries both its user's SID and its group's.
+pub fn recorded_policy(text: &str) -> Result<crate::Policy, String> {
+    let mut p = crate::Policy::from_toml(text)?;
+    p.resolve_accounts(&recorded_accounts)?;
+    Ok(p)
+}
+
 pub struct Replay {
     pub engine: Engine,
     /// Processes that were denied, or that descend from one, each marked true if it was refused as an outsider (its

@@ -202,7 +202,7 @@ mod queue {
     const AGENT: &str = "S-1-5-21-1-2-3-1002";
 
     fn settings() -> AskSettings {
-        AskSettings { approvers: vec![APPROVER.into()], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None, shared_account: false, signers: vec![] }
+        AskSettings { approvers: vec![APPROVER.into()], approver_accounts: vec![], max_window_minutes: 10, prompt_seconds: 120, max_pending: 2, audit_log: None, shared_account: false, signers: vec![] }
     }
 
     fn key(cmd: &str) -> AskKey {

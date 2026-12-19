@@ -433,3 +433,25 @@ a file-access question, out of Pedigree's scope as D16 said. The README says the
 
 What it rules out: reading D16 alone as the current list of what the launcher refuses. The policy's `pedigree-run`
 program is that list.
+
+## D30. Agents and approvers are named by local group, looked up on each machine (2026-12-19)
+
+The maintainer's call, for making Pedigree usable by anyone else: a SID belongs to one machine, so a policy that names
+the agent and the approvers by SID covers nobody anywhere but the test VM. The policy now names two local groups,
+`agent_accounts = ["pedigree-agents"]` and `[ask] approver_accounts = ["pedigree-approvers"]`. The service looks each
+name up on its own machine when it starts (`LookupAccountName`) and adds the SIDs to `agent_sids` and `approvers`, so
+everything downstream is unchanged: the engine already compares every SID on a process's token, groups included.
+Covering another account means adding it to the group; the policy file does not change.
+
+- **A missing group stops the service** with a message naming it. Running on would leave nobody covered by identity,
+  with no sign of it. Like any stop of the service, that leaves the driver failing open.
+- **Membership counts from the next sign-in.** A token carries the groups its account was in when it signed in, so an
+  account added while signed in is checked by identity only after it signs in again. Programs it starts through the
+  launcher are checked by lineage either way.
+- **SIDs still work.** `agent_sids` and `approvers` stay, for a domain group or a policy written before this.
+- **Recorded traces** carry the test VM's SIDs, so replay and the tests resolve the names to that VM's accounts
+  (`recorded_accounts`): the agent user and its group, and the two human accounts. On the VM the agents' group was
+  called AgentClaude; `vm-setup.ps1` renames it, which keeps its SID, so earlier traces still match.
+
+What it rules out: shipping a policy that has to be edited before it covers anyone, and asking whoever installs
+Pedigree to find and paste SIDs.

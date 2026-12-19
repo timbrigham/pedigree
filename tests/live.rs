@@ -30,7 +30,7 @@ const ENFORCE_HEADER: &str = "\
 ";
 
 fn enforce_policy() -> Policy {
-    Policy::from_toml(&enforce_text()).unwrap()
+    pedigree::recorded_policy(&enforce_text()).unwrap()
 }
 
 #[test]
@@ -413,4 +413,11 @@ fn claude_typed_outside_the_launcher_live() {
     // The other refusals are Windows' own programs in the agent's desktop session (F12).
     assert_eq!(agree("d28-live", &[]), 18);
     assert_eq!(agree("d28b-live", &[]), 10);
+}
+#[test]
+fn agents_named_by_group_live() {
+    // d30-live (findings F50): the policy named the agents only as the group pedigree-agents, which the service looked
+    // up as the group's SID alone (its log's first line). The agent's WinRM host, started by svchost outside every
+    // agent tree, was refused: identity scope through the group. Replay resolves the name to the test VM's accounts.
+    assert_eq!(agree("d30-live", &[]), 1);
 }

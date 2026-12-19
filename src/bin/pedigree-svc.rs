@@ -44,7 +44,7 @@ mod win {
         ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, ImpersonateNamedPipeClient, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
     };
     use windows_sys::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
-    use pedigree::os::{image_of, signer_of, sids_of, sids_of_token, wide, Handle, Paths};
+    use pedigree::os::{account_sids, image_of, signer_of, sids_of, sids_of_token, wide, Handle, Paths};
     use std::io::Write;
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::Foundation::HANDLE;
@@ -237,7 +237,11 @@ mod win {
         }
         if args.first().map(String::as_str) == Some("--ask-test") {
             let policy_path = args.get(1).unwrap_or_else(|| usage());
-            let policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+            let mut policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+                eprintln!("policy: {e}");
+                std::process::exit(2);
+            });
+            policy.resolve_accounts(&account_sids).unwrap_or_else(|e| {
                 eprintln!("policy: {e}");
                 std::process::exit(2);
             });
@@ -274,10 +278,18 @@ mod win {
             p
         });
         let [policy_path] = args.as_slice() else { usage() };
-        let policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
+        let mut policy = Policy::load(policy_path.as_ref()).unwrap_or_else(|e| {
             eprintln!("policy: {e}");
             std::process::exit(2);
         });
+        // Account names to this machine's SIDs (D30). A name that is not here stops the service, loudly: running on
+        // would leave nobody covered by identity.
+        policy.resolve_accounts(&account_sids).unwrap_or_else(|e| {
+            eprintln!("policy: {e}");
+            std::process::exit(2);
+        });
+        println!("agents: {}", policy.agent_sids.join(" "));
+        println!("approvers: {}", policy.ask.approvers.join(" "));
         let mut trace = trace_path.map(|p| {
             std::fs::OpenOptions::new().create(true).append(true).open(&p).unwrap_or_else(|e| {
                 eprintln!("{p}: {e}");

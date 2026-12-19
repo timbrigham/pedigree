@@ -8,7 +8,7 @@ like an ordinary, messy developer machine (decision D7).
 | Item | State |
 |---|---|
 | Windows | 11 Enterprise Evaluation 22H2, patched to its last update (build 22621.6060). 22H2 is out of support |
-| Accounts | `agent` (standard user; groups Users, AgentClaude, Remote Management Users, Remote Desktop Users); a developer account that is a local administrator; the administrator account that owns the policy |
+| Accounts | `agent` (standard user; groups Users, pedigree-agents, Remote Management Users, Remote Desktop Users); the approvers, TimAsAdmin and User, in pedigree-approvers; a developer account that is a local administrator; the administrator account that owns the policy. pedigree-agents was called AgentClaude before decisions D30 |
 | Settings | PowerShell execution policy Bypass, Developer Mode on, long paths on, Remote Desktop with NLA, WinRM |
 | Tools | Git for Windows, Python, Node.js LTS, VS Code (machine-wide); current winget; Claude Code (per-user, for `agent`) |
 | AppLocker | Application Identity service set to Automatic; no rules yet |
@@ -34,8 +34,10 @@ effect at the next start. Restart the VM, then copy `pedigree.sys` and `pedigree
 .\vm-setup.ps1 -Step Driver, Service
 ```
 
-That installs and loads the driver and starts the service as SYSTEM, in audit mode. The policy names the agent and the
-approvers by SID: on a VM built from another image, replace them with that VM's (the Accounts step prints the agent's).
+That installs and loads the driver and starts the service as SYSTEM, in audit mode. The policy names the agents and
+the approvers by group, `pedigree-agents` and `pedigree-approvers`, which the Accounts step creates; the service looks
+the names up when it starts, so the same policy works on any VM (decisions D30). An account added to a group counts
+from its next sign-in.
 
 Then, as `agent`, install and sign in to Claude Code:
 
